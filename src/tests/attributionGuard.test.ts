@@ -58,3 +58,17 @@ describe('"It sounds like ... Is that right?" is a confirm-back (live 2026-10-19
     expect(stripConfirmBack('So you understand the previous explanation and are ready to move on, right?').text).toBe('')
   })
 })
+
+describe('more confirm-back shapes seen live on "please continue" (2026-11-14)', () => {
+  it('strips "Just to be sure - I think you understood ... Is that right?" and keeps the teaching after it', () => {
+    const r = stripConfirmBack('Just to be sure—I think you understood the earlier points about repetition. Is that right?\n\nNow we’ll look at how to tell.')
+    expect(r.stripped).toBe(true)
+    expect(r.text).toBe('Now we’ll look at how to tell.')
+  })
+  it('strips a lone "Let me know if that matches what you meant."', () => {
+    expect(stripConfirmBack('Let me know if that matches what you meant.').text).toBe('')
+  })
+  it('leaves a quiz stem alone', () => {
+    expect(stripConfirmBack('Which device fits what you meant by repetition?').stripped).toBe(false)
+  })
+})
