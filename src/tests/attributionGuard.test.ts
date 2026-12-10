@@ -94,3 +94,14 @@ describe('stripConfirmBack: first-person checks and more paraphrase openers (liv
     }
   })
 })
+
+describe('stripConfirmBack: "does that sound right to you?" after a progress frame (live loop batch 15)', () => {
+  it('removes the framed paraphrase and its check, keeps what follows', () => {
+    const r = stripConfirmBack('Great, you’ve spotted that context clues guide us to the right meaning of a multiple‑meaning word—does that sound right to you? Next, read the whole sentence around the word.')
+    expect(r).toEqual({ text: 'Next, read the whole sentence around the word.', stripped: true })
+  })
+  it('leaves an unframed authored question alone', () => {
+    const s = 'Context clues point to the right meaning. Does that sound right? Look at the sentence around the word.'
+    expect(stripConfirmBack(s).stripped).toBe(false)
+  })
+})

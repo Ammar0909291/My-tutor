@@ -360,3 +360,10 @@ Verified mastery 0/5 (scripted wrong answers; chem reached 3 correct checks), 7 
 Remaining defect: after an OPEN question the learner said "please continue" (math T13, physics T12): every regeneration asked another question or restated them, so the KG intro line was served
 (llmCallCount 3). Fix: `regenerateTeaching` now names the tutor's own unanswered question and tells the retry to answer it, and it also runs before the in-block confirm-back KG fallback
 (figure pointer preserved).
+
+### Loop batch 15 (2026-12-10, production at 5a4337b1)
+12 % of replies over 1,000 characters (median 515; math 7 of 21, physics 5 of 21 — worked-example lessons), mastery 0/5, one confirm-back (English "Great, you've spotted … does that sound right to you?", llmCallCount 1),
+KG intro line as the reply twice (bio T17 after 4 calls; math T12 with llmCallCount 1 — a deterministic withhold path), math example repeated 3 times on Stokes (the regeneration kept returning the same square;
+the concept has few distinct examples — left as is).
+Fixes: "does that sound right (to you)?" is a confirm request and "you've spotted/noticed/identified/…" are progress frames; the final backstop now replaces a reply that IS the concept intro line
+(`fin.body === conceptFallbackText(...)`) with one teaching regeneration (`[kg-intro-final]` log), whichever stage produced it.

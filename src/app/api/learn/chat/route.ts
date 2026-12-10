@@ -13730,6 +13730,17 @@ CRITICAL: The [ASSESSMENT_RESULT ...] tag appears ONCE, at the very end, never m
             }
             console.log('[confirm-back-final] ' + JSON.stringify({ charsBefore: cleanText.length, charsAfter: next.length }))
             cleanText = fin.pointer ? `${next}\n\n${fin.pointer}` : next
+          } else if (mcqHoisted === null && resolvedQuestionServed === null && resolvedConceptId) {
+            // THE KG INTRO LINE AS THE WHOLE REPLY (live loop batch 15, llmCallCount 1: a deterministic withhold path served it on "what is next"):
+            // whichever stage produced it, one teaching regeneration replaces it.
+            const { getKGNode: kgIntro } = await import('@/lib/curriculum/knowledgeGraph')
+            const { conceptFallbackText: introText } = await import('@/lib/teaching/conceptFallback')
+            const nodeIntro = kgIntro(resolvedConceptId)
+            if (nodeIntro?.title && nodeIntro.description && fin.body.trim() === introText(nodeIntro.title, nodeIntro.description).trim()) {
+              const regenIntro = await regenerateTeaching('kg-intro-final')
+              console.log('[kg-intro-final] ' + JSON.stringify({ conceptId: resolvedConceptId, repaired: regenIntro !== null }))
+              if (regenIntro) cleanText = fin.pointer ? `${regenIntro}\n\n${fin.pointer}` : regenIntro
+            }
           }
         } catch { /* non-fatal — a repair must never break a turn */ }
       }

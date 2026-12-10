@@ -26,3 +26,11 @@ describe('the teaching regeneration before the KG intro fallback (live loop batc
     expect(route).toMatch(/the learner asked to continue without answering\. Answer that question yourself/)
   })
 })
+
+describe('the KG intro line is never the whole reply (live loop batch 15)', () => {
+  it('the final backstop replaces a reply equal to the concept intro with one teaching regeneration', () => {
+    const route = readFileSync('src/app/api/learn/chat/route.ts', 'utf8')
+    expect(route).toContain("regenerateTeaching('kg-intro-final')")
+    expect(route).toMatch(/fin\.body\.trim\(\) === introText\(nodeIntro\.title, nodeIntro\.description\)\.trim\(\)/)
+  })
+})
