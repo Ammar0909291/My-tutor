@@ -335,3 +335,12 @@ reached a learner as the whole reply (physics moment-of-inertia T15, "So you und
 exact string offline, so a stage after the main strip puts one back. Backstop: a final strip + repair + fallback right before the picture-acknowledgement step
 (`[confirm-back-final]` log). Root-cause stage not identified (runtime logs on the Hobby plan keep one hour); check the log tag after deploy to see how often it fires.
 Also seen: the KG intro line served as a reply once (bio T18).
+
+### Fixes after batch 12 (2026-12-10)
+- Reply length: `src/lib/teaching/replyLength.ts` `REPLY_LENGTH_BLOCK` ("one idea per reply, about 90 words; a worked calculation may run to ~180") is appended to the turn's system
+  prompt after the output-language block in `chat/route.ts` (repairs reuse `systemPrompt`, so they carry it too). Prompt-level only: nothing is cut after generation. This is an
+  OWNER-UNAPPROVED default for the G2 length target ("Fix them", 2026-12-10); measure the share of replies over 1,000 characters in the next batch (batches 10-12: 15-40 %) and
+  loosen it if worked examples read cramped.
+- `math.opt.newton-optimization` now serves its own figure (`mathCoreScenesB47.ts`, f(x) = eˣ − 2x, x₀ = 2 → 1.2707 → 0.8320 → 0.7024 toward ln 2; test
+  `mathCoreScenesBatch47.test.ts`). Partial re-audit done (render at 390/1280/column, dark + light: PASS; merged into `docs/qa/mathematics-visual-audit/audit-summary.json`,
+  547 PASS / 12 REVIEW). Mathematics now serves 557 of 908 concepts a figure.

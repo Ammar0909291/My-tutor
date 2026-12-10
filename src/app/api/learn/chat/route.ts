@@ -6122,6 +6122,8 @@ CRITICAL: The [ASSESSMENT_RESULT ...] tag appears ONCE, at the very end, never m
       {
         const { buildOutputLanguageBlock } = await import('@/lib/teaching/outputLanguage')
         outputLanguageBlockHoisted = buildOutputLanguageBlock(teachingLang)
+        // The reply-length rule goes BEFORE the language block: the language contract must stay the last instruction (promptAssemblyLanguageGuard).
+        systemPrompt += (await import('@/lib/teaching/replyLength')).REPLY_LENGTH_BLOCK
         systemPrompt += outputLanguageBlockHoisted
       }
 

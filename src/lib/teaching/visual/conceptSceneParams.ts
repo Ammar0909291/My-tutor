@@ -340,6 +340,7 @@ import { buildUnitCircleScene } from '@/lib/teaching/sceneGenerators/mathCoreSce
 import { buildStokesTheoremScene } from '@/lib/teaching/sceneGenerators/mathCoreScenesB44'
 import { buildGreensTheoremScene } from '@/lib/teaching/sceneGenerators/mathCoreScenesB45'
 import { buildAngleMeasureScene, buildRightTriangleTrigScene } from '@/lib/teaching/sceneGenerators/mathCoreScenesB46'
+import { buildNewtonOptimizationScene } from '@/lib/teaching/sceneGenerators/mathCoreScenesB47'
 import { buildCalculusGraphScene } from '@/lib/teaching/sceneGenerators/calculusGraph'
 import { buildStatisticsBarChartScene } from '@/lib/teaching/sceneGenerators/statisticsBarChart'
 import { buildCellDivisionScene } from '@/lib/teaching/sceneGenerators/cellDivision'
@@ -1137,6 +1138,8 @@ const CONCEPT_SCENES: Record<string, () => SceneSpec | null> = {
 
   // Mathematics visual campaign, batch 45 (2026-10-20). See mathCoreScenesB45.ts.
   'math.calc.greens-theorem':            buildGreensTheoremScene,
+  // Batch 47 (2026-12-10). See mathCoreScenesB47.ts.
+  'math.opt.newton-optimization':        buildNewtonOptimizationScene,
   // Batch 46 (2026-11-03). See mathCoreScenesB46.ts.
   'math.trig.angle-measure':             buildAngleMeasureScene,
   'math.trig.right-triangle-trig':       buildRightTriangleTrigScene,

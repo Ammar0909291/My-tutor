@@ -1,0 +1,18 @@
+import { describe, it, expect } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { REPLY_LENGTH_BLOCK } from '@/lib/teaching/replyLength'
+
+describe('reply length instruction', () => {
+  it('limits a reply to one idea of about 90 words and keeps the worked-calculation exception', () => {
+    expect(REPLY_LENGTH_BLOCK).toMatch(/ONE idea per reply/)
+    expect(REPLY_LENGTH_BLOCK).toMatch(/about 90 words/)
+    expect(REPLY_LENGTH_BLOCK).toMatch(/worked calculation/)
+    expect(REPLY_LENGTH_BLOCK).toMatch(/every step must be shown/)
+  })
+  it('is appended to the turn prompt just BEFORE the output-language block, which must stay last (so repairs, which reuse systemPrompt, carry it too)', () => {
+    const route = readFileSync('src/app/api/learn/chat/route.ts', 'utf8')
+    const len = route.indexOf("import('@/lib/teaching/replyLength')"), lang = route.indexOf('systemPrompt += outputLanguageBlockHoisted')
+    expect(len).toBeGreaterThan(0)
+    expect(lang).toBeGreaterThan(len)
+  })
+})

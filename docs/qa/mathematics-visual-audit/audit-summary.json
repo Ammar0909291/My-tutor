@@ -1,7 +1,7 @@
 {
- "generatedAt": "2026-11-03T16:46:12.537Z",
+ "generatedAt": "2026-12-10T17:48:54.180Z",
  "renderScope": "lesson",
- "fingerprint": "31dc62585abfdfeb8384461f235581cd7605ee07af5b25d4f7f78395b46cc2f4",
+ "fingerprint": "061c009ea5884c3cb892ef2ab926cd213a9d38b4f0eedf84b94725b2de7e8fb3",
  "fingerprints": {
   "math.found.mathematical-thinking": "a083018c52b89e37",
   "math.found.abstraction": "136d7c54677ee095",
@@ -876,7 +876,7 @@
   "math.opt.lagrange-multipliers": "099c7d3d08757af8",
   "math.opt.gradient-methods": "124a73c278ee1129",
   "math.opt.stochastic-gradient": "27c962db954ffa3a",
-  "math.opt.newton-optimization": "103f732c695e75ce",
+  "math.opt.newton-optimization": "46c4faeb4adcf15d",
   "math.opt.pca": "1f92af6f5ce5d769",
   "math.opt.integer-programming": "aea10fc6a024a2ee",
   "math.opt.dynamic-programming": "b91b5b3a0b03f537",
@@ -922,47 +922,47 @@
   "light"
  ],
  "summary": {
-  "concepts": 558,
+  "concepts": 559,
   "verdicts": {
    "REVIEW_REQUIRED": 12,
-   "PASS": 546
+   "PASS": 547
   },
   "byViewport": {
    "mobile": {
     "REVIEW_REQUIRED": 6,
-    "PASS": 552
+    "PASS": 553
    },
    "desktop": {
     "REVIEW_REQUIRED": 12,
-    "PASS": 546
+    "PASS": 547
    },
    "desktop-column": {
     "REVIEW_REQUIRED": 9,
-    "PASS": 549
+    "PASS": 550
    }
   },
   "byDimension": {
    "structural": {
     "REVIEW_REQUIRED": 12,
-    "PASS": 546
+    "PASS": 547
    },
    "readability": {
-    "PASS": 558
+    "PASS": 559
    },
    "contrast": {
-    "PASS": 558
+    "PASS": 559
    },
    "layout": {
-    "PASS": 558
+    "PASS": 559
    },
    "graph": {
-    "PASS": 558
+    "PASS": 559
    },
    "semantic": {
-    "PASS": 558
+    "PASS": 559
    },
    "interactive": {
-    "PASS": 557,
+    "PASS": 558,
     "REVIEW_REQUIRED": 1
    }
   },
@@ -16054,6 +16054,33 @@
    "scope": "concept",
    "interactive": false,
    "graph": false,
+   "dims": {
+    "structural": "PASS",
+    "readability": "PASS",
+    "contrast": "PASS",
+    "layout": "PASS",
+    "graph": "PASS",
+    "semantic": "PASS",
+    "interactive": "PASS"
+   },
+   "byViewport": {
+    "mobile": "PASS",
+    "desktop": "PASS",
+    "desktop-column": "PASS"
+   },
+   "semantic": "PASS",
+   "states": 4,
+   "fail": 0,
+   "review": []
+  },
+  {
+   "id": "math.opt.newton-optimization",
+   "verdict": "PASS",
+   "class": "scene",
+   "authorship": "authored-concept",
+   "scope": "concept",
+   "interactive": false,
+   "graph": true,
    "dims": {
     "structural": "PASS",
     "readability": "PASS",
