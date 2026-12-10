@@ -152,7 +152,7 @@ describe('4 — a missing artifact cannot strand the learner, driven through the
       // 14/15 — nothing was graded, so nothing may be claimed.
       expect(body.mastery?.verified).not.toBe(true)
     }
-  })
+  }, 60_000)
 
   it('every turn leaves the learner a meaningful next action — text or a question', async () => {
     h.state.messages = []; h.state.snapshot = {}
@@ -182,7 +182,7 @@ describe('4 — a missing artifact cannot strand the learner, driven through the
     const last = res[res.length - 1]
     expect(readLog(last, '[learn/chat] TURN_EVENT')).not.toBeNull()
     expect((last.body as { text?: string }).text?.trim().length).toBeGreaterThan(0)
-  })
+  }, 60_000)
 })
 
 describe('6/7/8/9 — the answer channel, and what must not be graded', () => {

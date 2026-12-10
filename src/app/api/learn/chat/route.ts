@@ -11033,6 +11033,41 @@ CRITICAL: The [ASSESSMENT_RESULT ...] tag appears ONCE, at the very end, never m
         } catch { /* non-fatal — a repair must never break a turn */ }
       }
 
+      // ── A REWORDED REPEAT IS STILL A REPEAT (2026-12-10, live batch 10) ───
+      // The same example served again in new words ("another example" gave the
+      // cyclohexanone case four times). One regeneration that names what was
+      // already taught; kept only when it is no longer a repeat, else the
+      // original stands. Not on a graded turn or when a card follows (those
+      // replies legitimately restate the question). See exampleRepeatGuard.ts.
+      if (!serveLessonComplete && !mcqHoisted && !mcqGradeHoisted && learnerRequestHoisted !== 'diagram') {
+        try {
+          const erg = await import('@/lib/teaching/exampleRepeatGuard')
+          const { splitVisualPointer: splitErg } = await import('@/lib/teaching/visual/visualAcknowledgement')
+          const { getKGNode: kgErg } = await import('@/lib/curriculum/knowledgeGraph')
+          const ergTitle = resolvedConceptId ? (kgErg(resolvedConceptId)?.title ?? null) : null
+          const priorErg = historyScope.messages.filter((m) => m.role !== MessageRole.USER).map((m) => String(m.content ?? ''))
+          const ergBody = splitErg(cleanText).body
+          const hit = erg.findRepeatedTutorMessage(ergBody, priorErg, ergTitle)
+          if (hit) {
+            const { stripAttemptTag: stripAttemptTagErg } = await import('@/lib/teaching/attemptVectorSignal')
+            const { stripConfirmBack: stripCbErg } = await import('@/lib/teaching/attributionGuard')
+            const repairedErg = await repairStubReply(cleanText, 'repeat-example', {
+              appendix: erg.buildFreshContentAppendix(priorErg[hit.index]),
+              accept: (retry) => {
+                const untagged = stripCbErg(stripAttemptTagErg(retry).replace(/<!--[\s\S]*?-->/g, '').replace(/^\s*VISUAL:\s*\S+\s*$/gim, '')).text.trim()
+                if (untagged.length < 150 || /\?\s*$/.test(untagged)) return null
+                return erg.findRepeatedTutorMessage(untagged, priorErg, ergTitle) ? null : untagged
+              },
+            })
+            console.log('[repeat-example] ' + JSON.stringify({ conceptId: resolvedConceptId ?? null, shared: hit.shared, overlap: +hit.overlap.toFixed(2), repaired: repairedErg !== null }))
+            if (repairedErg) {
+              const ptr = splitErg(cleanText).pointer
+              cleanText = ptr ? `${repairedErg}\n\n${ptr}` : repairedErg
+            }
+          }
+        } catch { /* non-fatal — a repair must never break a turn */ }
+      }
+
       // ── A RIGHT ANSWER IS NOT CREDITED TO THE PREVIOUS QUESTION ──────────
       // (2026-10-03, math.trig.unit-circle.) After a correct "(0, 1)" to the
       // 90° question the reply asked how the learner "decided that the point at

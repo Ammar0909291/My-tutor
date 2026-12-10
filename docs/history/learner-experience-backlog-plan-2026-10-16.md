@@ -319,3 +319,12 @@ Not changed: biology's few questions per 20 turns and long replies (a pacing/pro
 ### Next
 
 Computer science, when the owner un-skips it: B1 Path A (89 floor cards) and B4 depth (327 cards).
+
+## Live batch 10 and the repetition fix (2026-12-10)
+Batch 10 (math surface-area, physics domestic-electricity, chemistry named-carbonyl-reactions, biology comparative-animal-physiology, English verbs) showed no confirm-back
+replies (the ba66607d strip is live) but a reworded-repeat defect: "another example" / "what is next" re-taught the same example in new words (chemistry cyclohexanone /
+pinacolone ×4, biology open circulation ×5, math box/cone). `dropRepeatedParagraphs` only catches verbatim paragraphs.
+Fix: `src/lib/teaching/exampleRepeatGuard.ts` (content-word overlap with earlier tutor messages, lesson-title words removed; >=16 shared words and >=60 % of the smaller
+vocabulary) + one regeneration in `chat/route.ts` (`[repeat-example]` log) that names the earlier text and asks for a different example; the retry is kept only when it is no
+longer a repeat, else the original stands. Skipped on graded turns, turns with a card, and diagram requests. Replay on the batch-10 transcripts flags chem T11/T14/T20, bio
+T8/T12/T14/T20, math T14/T20 and nothing on first-time replies. Re-verify live with a new batch after deploy (watch `[repeat-example]`).
