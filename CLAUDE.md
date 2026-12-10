@@ -71,6 +71,16 @@ never into this file. This file only changes when a LIVE, currently-binding rule
   `docs/history/retired-research-workflow-and-architecture-facts-full.md`). Execute exactly as
   given — this does not loosen the G1/G2 gate below.
 
+## Live-QA loop (ALWAYS follow — owner, 2026-12-10: "save the rule, run batches in loop, fix defects")
+- When the owner asks for batches ("run another batch"), run them as a LOOP: batch -> read every transcript -> list defects -> fix the ones that are code-fixable -> test -> push to `main` ->
+  confirm the production deploy carries the commit (Vercel `list_deployments`, `githubCommitSha`) -> next batch. Stop the loop only when two consecutive batches show no new code-fixable
+  defect, or when the next step needs an owner decision (G2 targets, curriculum/KG changes, anything on the closed numeric track) — then say so.
+- A batch is one random concept per subject (mathematics, physics, chemistry, biology, english; NEVER computer science) on test6 via `scripts/qa/carefulSixConceptCheck.ts` (copy, change the
+  `subjects` list and `pickIdx`, run with `QA_EMAIL`/`QA_PASSWORD` env vars only, delete the copy). Five subjects in parallel processes finish inside ~10 minutes. Never write the password to a file.
+- Measure, don't eyeball: per batch report verified mastery, reply-length share over 1,000 characters, repeats (`exampleRepeatGuard`), confirm-backs, KG-intro-as-reply, "no picture" replies and
+  figures served. A defect is fixed only when a test pins it; run the FULL suite before every push; commit and push to `main` only. Log each loop's findings in
+  `docs/history/learner-experience-backlog-plan-2026-10-16.md` so another account can pick the loop up.
+
 ## Architecture facts (current state — see `docs/history/retired-research-workflow-and-architecture-facts-full.md` for superseded history)
 - Next.js 14 App Router, NextAuth v5 (JWT), Prisma + PostgreSQL. Schema is managed by real Prisma
   migrations (not `db push`) — `vercel.json`'s build runs `prisma migrate deploy`, confirmed a

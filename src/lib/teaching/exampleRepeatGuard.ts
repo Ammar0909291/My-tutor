@@ -53,13 +53,31 @@ export function findRepeatedTutorMessage(reply: string, prior: readonly string[]
   return best
 }
 
-/** The one instruction a regeneration needs: name what was already taught and ask for something different. */
-export function buildFreshContentAppendix(repeatedText: string): string {
-  const excerpt = (repeatedText ?? '').replace(/\s+/g, ' ').trim().slice(0, 260)
+/** Every earlier tutor message the reply re-teaches, strongest first (at most `max`). */
+export function findAllRepeatedTutorMessages(reply: string, prior: readonly string[], conceptTitle: string | null = null, max = 3): RepeatMatch[] {
+  if ((reply ?? '').trim().length < REPEAT_MIN_CHARS) return []
+  const a = contentTokens(reply, conceptTitle)
+  const out: RepeatMatch[] = []
+  prior.forEach((p, index) => {
+    if ((p ?? '').trim().length < 200) return
+    const s = similarity(a, contentTokens(p, conceptTitle))
+    if (s.shared >= REPEAT_MIN_SHARED && s.overlap >= REPEAT_MIN_OVERLAP) out.push({ index, ...s })
+  })
+  return out.sort((x, y) => y.overlap - x.overlap).slice(0, max)
+}
+
+/**
+ * The one instruction a regeneration needs: name what was already taught and ask for something different. A string or a list of earlier texts;
+ * `attempt` 2 is the stricter second try (live batch 13: the model picked the same cube-root example three times running when only one was named).
+ */
+export function buildFreshContentAppendix(repeated: string | readonly string[], attempt: 1 | 2 = 1): string {
+  const list = (Array.isArray(repeated) ? repeated : [repeated as string]).map((t) => (t ?? '').replace(/\s+/g, ' ').trim().slice(0, 200))
+  const named = list.map((t, i) => `(${i + 1}) "${t}…"`).join(' ')
   return (
-    '\n\nREPEAT CORRECTION: your draft re-teaches something the learner has ALREADY read in this lesson: "' + excerpt + '…". ' +
-    'Do NOT reuse that example, its scenario, its objects or its numbers, even in new words. ' +
-    'If the learner asked for an example, give ONE genuinely different one (a different substance, system, situation and numbers). ' +
+    '\n\nREPEAT CORRECTION: your draft re-teaches something the learner has ALREADY read in this lesson: ' + named + ' ' +
+    'Do NOT reuse any of those examples, their scenarios, objects or numbers, even in new words. ' +
+    'If the learner asked for an example, give ONE genuinely different one (a different object, substance, system or situation, with different numbers). ' +
+    (attempt === 2 ? 'Your last attempt repeated them anyway: pick something of a clearly different KIND (for example a different type of object, a different field or a different real-world setting) than every one listed. ' : '') +
     'Otherwise teach the next distinct idea of this lesson. Reply with teaching only: no question, no "is that right?".'
   )
 }

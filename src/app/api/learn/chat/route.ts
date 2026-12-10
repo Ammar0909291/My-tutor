@@ -10903,6 +10903,23 @@ CRITICAL: The [ASSESSMENT_RESULT ...] tag appears ONCE, at the very end, never m
         }
       }
 
+      // ── NOTHING LEFT TO SHOW: TEACH, DON'T SERVE THE KG INTRO LINE (2026-12-10, live batch 13) ─────
+      // Two late fallbacks replace an emptied reply with the concept's intro sentence ("In this lesson on X we will look at …"), which teaches nothing
+      // on a "what is next" turn. Before using it, one regeneration that is told to teach the next idea and not to ask. Null when none is usable;
+      // the callers' fallbacks then apply unchanged.
+      const regenerateTeaching = async (why: string): Promise<string | null> => {
+        const { stripAttemptTag: stripAttemptTagRt } = await import('@/lib/teaching/attemptVectorSignal')
+        const { stripConfirmBack: stripCbRt } = await import('@/lib/teaching/attributionGuard')
+        return repairStubReply('', why, {
+          appendix: '\n\nOUTPUT REJECTED (server-side check). Your reply held nothing to show the learner (it announced a question that never came, or only restated their words). ' +
+            'Teach the NEXT single idea of this lesson in 2 to 4 sentences, using only what this lesson covers. Do NOT ask a question and do NOT announce one.',
+          accept: (retry) => {
+            const t = stripCbRt(stripAttemptTagRt(retry).replace(/<!--[\s\S]*?-->/g, '').replace(/^\s*VISUAL:\s*\S+\s*$/gim, '')).text.trim()
+            return t.split(/\s+/).filter(Boolean).length >= 12 && !/\?/.test(t) && !/:\s*$/.test(t) ? t : null
+          },
+        })
+      }
+
       // ── THE CONFIRM-BACK, WHEREVER IT SITS (2026-09-28) ───────────────────
       // After the verdict repair above (which needs the whole-turn mirror to
       // replace it with the grade): any remaining "So you're saying … Is that
@@ -11053,14 +11070,17 @@ CRITICAL: The [ASSESSMENT_RESULT ...] tag appears ONCE, at the very end, never m
           if (hit) {
             const { stripAttemptTag: stripAttemptTagErg } = await import('@/lib/teaching/attemptVectorSignal')
             const { stripConfirmBack: stripCbErg } = await import('@/lib/teaching/attributionGuard')
-            const repairedErg = await repairStubReply(cleanText, 'repeat-example', {
-              appendix: erg.buildFreshContentAppendix(priorErg[hit.index]),
+            const namedErg = erg.findAllRepeatedTutorMessages(ergBody, priorErg, ergTitle).map((m) => priorErg[m.index])
+            const attemptErg = (n: 1 | 2) => repairStubReply(cleanText, 'repeat-example', {
+              appendix: erg.buildFreshContentAppendix(namedErg, n),
               accept: (retry) => {
                 const untagged = stripCbErg(stripAttemptTagErg(retry).replace(/<!--[\s\S]*?-->/g, '').replace(/^\s*VISUAL:\s*\S+\s*$/gim, '')).text.trim()
                 if (untagged.length < 150 || /\?\s*$/.test(untagged)) return null
                 return erg.findRepeatedTutorMessage(untagged, priorErg, ergTitle) ? null : untagged
               },
             })
+            // Two attempts, the second stricter, through the same call site.
+            const repairedErg = (await attemptErg(1)) ?? (await attemptErg(2))
             console.log('[repeat-example] ' + JSON.stringify({ conceptId: resolvedConceptId ?? null, shared: hit.shared, overlap: +hit.overlap.toFixed(2), repaired: repairedErg !== null }))
             if (repairedErg) {
               const ptr = splitErg(cleanText).pointer
@@ -13937,7 +13957,10 @@ CRITICAL: The [ASSESSMENT_RESULT ...] tag appears ONCE, at the very end, never m
             finalFallback = conceptFallbackText(node.title, node.description)
           }
         } catch { /* keep the plain fallback */ }
-        const repaired = enforceQuestionDeliveryContract(cleanText, finalFallback)
+        let repaired = enforceQuestionDeliveryContract(cleanText, finalFallback)
+        if (repaired !== cleanText && repaired === finalFallback) {
+          try { repaired = (await regenerateTeaching('delivery-fallback')) ?? repaired } catch { /* the fallback stands */ }
+        }
         if (repaired !== cleanText) {
           console.warn('[gate-contract] ' + JSON.stringify({
             event: 'question-announced-but-never-delivered',
@@ -13972,6 +13995,7 @@ CRITICAL: The [ASSESSMENT_RESULT ...] tag appears ONCE, at the very end, never m
           const { conceptFallbackText } = await import('@/lib/teaching/conceptFallback')
           if (node?.title && node.description) fallbackBody = conceptFallbackText(node.title, node.description)
         } catch { /* keep the plain line */ }
+        try { fallbackBody = (await regenerateTeaching('blank-fallback')) ?? fallbackBody } catch { /* the fallback stands */ }
         cleanText = blankButForPointer ? `${fallbackBody}\n\n${pointerOnly.pointer}` : fallbackBody
         console.warn('[empty-reply-net] ' + JSON.stringify({ provider, llmCallCount, conceptId: resolvedConceptId ?? null, pointerOnly: blankButForPointer }))
       }

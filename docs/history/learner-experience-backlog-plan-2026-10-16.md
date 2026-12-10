@@ -344,3 +344,13 @@ Also seen: the KG intro line served as a reply once (bio T18).
 - `math.opt.newton-optimization` now serves its own figure (`mathCoreScenesB47.ts`, f(x) = eˣ − 2x, x₀ = 2 → 1.2707 → 0.8320 → 0.7024 toward ln 2; test
   `mathCoreScenesBatch47.test.ts`). Partial re-audit done (render at 390/1280/column, dark + light: PASS; merged into `docs/qa/mathematics-visual-audit/audit-summary.json`,
   547 PASS / 12 REVIEW). Mathematics now serves 557 of 908 concepts a figure.
+
+### Live batch 13 (2026-12-10, production at 2e3fc4aa) and its fixes
+Reply length: 6 % of replies over 1,000 characters (was 15-40 %), median 585 — the REPLY_LENGTH_BLOCK works. Newton-optimisation not hit. Remaining defects and fixes:
+- Confirm-back shapes the frame-based strip missed ("So I take it that … have I got that right?", "It seems … correct?", "If I understand correctly …"): `FRAME_EXTRA_RE`,
+  `FIRST_PERSON_CHECK_RE` (a first-person check is the tutor checking itself, needs no frame), `TAG_CHECK_RE`, "your understanding" in the let-me-know shape; a lone "So I take it …"
+  reply is a stub. A lone "So you understood …" still stays (pinned test).
+- The KG intro line ("In this lesson on X we will look at …") was still the reply on "what is next" (bio T20, llmCallCount 1): the question-delivery fallback and the blank-reply
+  fallback now try one teaching regeneration (`regenerateTeaching`) before using it.
+- The repeat guard fired but the model re-picked the same example (math: the cube root of 2 three times): the appendix now names up to three earlier texts and a second, stricter
+  attempt asks for a different KIND of example.

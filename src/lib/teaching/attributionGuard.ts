@@ -378,11 +378,20 @@ export function repairMirrorWithVerdict(input: MirrorVerdictInput): MirrorVerdic
 const CONFIRM_REQUEST_ANY_RE =
   /(?:is\s+that\s+(?:right|correct)|am\s+i\s+right|did\s+i\s+(?:get|understand)\s+(?:that|it|you)\s+right|is\s+that\s+what\s+you\s+(?:meant|mean)|have\s+i\s+got\s+that\s+right|have\s+i\s+understood\s+(?:you|that|this|it)\s+(?:correctly|right)|do\s+i\s+have\s+that\s+right|,\s*(?:right|correct)\s*\?|is\s+that\s+an?\s+(?:accurate|fair|correct)\s+(?:summary|description|reading)\b[^?]*\?|does\s+that\s+(?:sound\s+right|capture\s+(?:it|what\s+you\s+mean))\b[^?]*\?)\s*[?.!]*\s*$/i
 const LET_ME_KNOW_RE =
-  /^(?:please\s+)?let\s+me\s+know\s+if\s+(?:(?:that(?:'|’)?s|that\s+is|this\s+is|i(?:'|’)?ve\s+got\s+(?:it|that))\s+(?:right|correct|what\s+you\s+meant)|(?:that|this|it)\s+(?:matches|captures|fits)\s+(?:what\s+you\s+(?:meant|mean|were\s+(?:thinking|asking))|your\s+(?:thinking|question)))\b/i
+  /^(?:please\s+)?let\s+me\s+know\s+if\s+(?:(?:that(?:'|’)?s|that\s+is|this\s+is|i(?:'|’)?ve\s+got\s+(?:it|that))\s+(?:right|correct|what\s+you\s+meant)|(?:that|this|it)\s+(?:matches|captures|fits)\s+(?:what\s+you\s+(?:meant|mean|were\s+(?:thinking|asking))|your\s+(?:thinking|question|understanding)))\b/i
 const FRAME_START_RE =
   /^(?:just\s+to\s+(?:be\s+sure|check|confirm)\W+)?i\s+think\s+you\b|^just\s+to\s+(?:be\s+sure|check|confirm)\b|^so\s+you\b|^it\s+sounds\s+like\b|^(?:(?:ok(?:ay)?|great|got\s+it|alright)[,!]?\s+)?(?:so\s+)?(?:you(?:'|’)?re\s+saying|you\s+are\s+saying|you(?:'|’)?re\s+thinking|you\s+said|you\s+think|you\s+(?:selected|chose|picked|answered|went\s+with|opted\s+for)|you(?:'|’)?re\s+indicating|you\s+are\s+indicating|i\s+hear\s+(?:that\s+)?you(?:'|’)?re|i\s+hear\s+you\s+(?:saying|say)|i\s+take\s+it\s+you|it\s+sounds\s+like\s+you|you(?:'|’)?d\s+like\s+(?:me\s+)?to|you\s+would\s+like\s+(?:me\s+)?to|you\s+want\s+(?:me\s+)?to|if\s+i\s+understand\s+you|you(?:'ve|\s+have)?\s+(?:understood|understand|followed|grasped|learned|finished)|you(?:'re|\s+are)\s+ready)\b/i
 
 const flatApos = (s: string) => s.replace(/[’ʼ]/g, "'")
+
+// More tutor paraphrase openers ("So I take it that …", "It seems …", "If I understand correctly …"; live batch 13, biology, "So I take it that the earlier
+// explanation clicked for you—have I got that right?" reached a learner whole) and the first-person check requests, which are only ever the tutor
+// checking ITSELF against the learner ("have I got that right?") and so need no paraphrase frame — an authored quiz stem never says them.
+const FRAME_EXTRA_RE = /^(?:so\s+)?(?:i\s+(?:take|gather)\s+it\b|i\s+(?:understand|hear)\s+(?:that\s+)?you\b|if\s+i\s+(?:understand|hear)\b|it\s+(?:seems|looks|appears)\b)/i
+const FIRST_PERSON_CHECK_RE = /\b(?:have\s+i\s+(?:got|understood|gotten)\b|did\s+i\s+(?:get|understand)\b|am\s+i\s+(?:right|correct)\b|do\s+i\s+have\s+(?:that|it|this)\s+right\b)/i
+const isFrame = (s: string) => FRAME_START_RE.test(s) || FRAME_EXTRA_RE.test(s)
+/** A framed paraphrase that ends in a tag question ("…, correct?", "… — right?"). */
+const TAG_CHECK_RE = /(?:,|—|–|-)\s*(?:correct|right|yes|true)\s*\?\s*$/i
 
 /**
  * Remove confirm-back requests and the paraphrase that feeds them. Returns the
@@ -403,10 +412,10 @@ export function stripConfirmBack(text: string): { text: string; stripped: boolea
     const drop: boolean[] = sentences.map(() => false)
     for (let i = 0; i < sentences.length; i++) {
       const f = flatApos(sentences[i].trim())
-      if (!(CONFIRM_REQUEST_ANY_RE.test(f) || LET_ME_KNOW_RE.test(f))) continue
+      if (!(CONFIRM_REQUEST_ANY_RE.test(f) || LET_ME_KNOW_RE.test(f) || (isFrame(f) && TAG_CHECK_RE.test(f)))) continue
       // "Let me know if that matches what you meant." is a request to confirm on its own: it needs no paraphrase before it.
-      const selfFramed = FRAME_START_RE.test(f) || LET_ME_KNOW_RE.test(f)
-      const prevFramed = i > 0 && FRAME_START_RE.test(flatApos(sentences[i - 1].trim()))
+      const selfFramed = isFrame(f) || LET_ME_KNOW_RE.test(f) || FIRST_PERSON_CHECK_RE.test(f)
+      const prevFramed = i > 0 && isFrame(flatApos(sentences[i - 1].trim()))
       const prevDropped = i > 0 && drop[i - 1]
       if (!(selfFramed || prevFramed || prevDropped)) continue
       drop[i] = true
@@ -414,7 +423,9 @@ export function stripConfirmBack(text: string): { text: string; stripped: boolea
     }
     // A bare restatement opening the reply ("So you understood the previous example about ...") with no request after it: the tutor
     // reporting the learner's progress back instead of teaching (live 2026-10-19, "please continue"). Dropped when teaching follows.
-    if (sentences.length > 1 && /^so\s+you\s+(?:understood|understand|followed|got|have)\b/i.test(flatApos(sentences[0].trim())) && !drop[0]) drop[0] = true
+    if (sentences.length > 1 && /^so\s+(?:you\s+(?:understood|understand|followed|got|have)|i\s+take\s+it)\b/i.test(flatApos(sentences[0].trim())) && !drop[0]) drop[0] = true
+    // The same restatement as the WHOLE reply is a stub: nothing is taught, so the caller regenerates (only the "So I take it …" shape; a lone "So you understood the example." stays, pinned by the existing test).
+    if (sentences.length === 1 && /^so\s+i\s+take\s+it\b/i.test(flatApos(sentences[0].trim())) && !drop[0]) drop[0] = true
     if (!drop.some(Boolean)) return para
     stripped = true
     return sentences.filter((_, i) => !drop[i]).join(' ').trim()

@@ -72,3 +72,25 @@ describe('more confirm-back shapes seen live on "please continue" (2026-11-14)',
     expect(stripConfirmBack('Which device fits what you meant by repetition?').stripped).toBe(false)
   })
 })
+
+describe('stripConfirmBack: first-person checks and more paraphrase openers (live batch 13)', () => {
+  it.each([
+    'So I take it that the earlier explanation clicked for you—have I got that right? Please let me know if that matches your understanding.',
+    'So I take it that the earlier explanation clicked for you.',
+    'I take it that you followed—have I got that right?',
+    'So it seems the earlier explanation clicked for you, correct?',
+    'If I understand correctly, you followed this. Is that right?',
+  ])('removes %s entirely', (s) => {
+    expect(stripConfirmBack(s)).toEqual({ text: '', stripped: true })
+  })
+  it('keeps the teaching around a first-person check', () => {
+    const r = stripConfirmBack('Have I got that right? Respiration releases energy from glucose in the mitochondria.')
+    expect(r.stripped).toBe(true)
+    expect(r.text).toBe('Respiration releases energy from glucose in the mitochondria.')
+  })
+  it('leaves authored teaching alone', () => {
+    for (const s of ['It seems paradoxical, but a heavier ball falls no faster.', 'So you have two options for the base case.', 'Is that right? Check the sign of the slope.']) {
+      expect(stripConfirmBack(s).stripped, s).toBe(false)
+    }
+  })
+})

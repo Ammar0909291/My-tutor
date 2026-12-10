@@ -88,7 +88,7 @@ describe('P2 — a check that is announced and never asked is not shipped', () =
     expect(dropUndeliveredCheckAnnouncements(t)).toBe(t)
   })
   it('the final-response net falls back to the concept\'s KG description, not a content-free hold', () => {
-    const at = route.indexOf('const repaired = enforceQuestionDeliveryContract(cleanText, finalFallback)')
+    const at = route.indexOf('let repaired = enforceQuestionDeliveryContract(cleanText, finalFallback)')
     expect(at).toBeGreaterThan(0)
     expect(route.slice(at - 900, at)).toMatch(/finalFallback = conceptFallbackText\(node\.title, node\.description\)/)
   })

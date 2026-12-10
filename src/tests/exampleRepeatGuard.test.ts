@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { findRepeatedTutorMessage, buildFreshContentAppendix, contentTokens } from '@/lib/teaching/exampleRepeatGuard'
+import { findRepeatedTutorMessage, findAllRepeatedTutorMessages, buildFreshContentAppendix, contentTokens } from '@/lib/teaching/exampleRepeatGuard'
 
 const BV1 = 'Let’s look at a Baeyer–Villiger oxidation of cyclohexanone with peroxyacetic acid. The peroxyacid attacks the carbonyl carbon, forming a tetrahedral Criegee intermediate. One ring carbon migrates to oxygen while acetate leaves, and the six-membered ring expands into the seven-membered lactone caprolactone. Every ring carbon is equivalent, so there is only one possible product and no regiochemistry question arises here at all.'
 const BV2 = 'Let’s look at a Baeyer‑Villiger oxidation of cyclohexanone using peroxyacetic acid. The carbonyl carbon of cyclohexanone is attacked by the peroxyacid, giving the Criegee intermediate; a ring carbon migrates to oxygen, acetate leaves, and the ring grows from six to seven atoms, producing caprolactone, the lactone. Because every ring carbon is equivalent, only one product is possible.'
@@ -29,5 +29,18 @@ describe('buildFreshContentAppendix', () => {
     const a = buildFreshContentAppendix(BV1)
     expect(a).toContain('Baeyer–Villiger oxidation of cyclohexanone')
     expect(a).toMatch(/Do NOT reuse/)
+  })
+})
+
+describe('several earlier examples and the stricter second attempt', () => {
+  it('lists every earlier repeat, strongest first', () => {
+    const all = findAllRepeatedTutorMessages(BV2, ['intro', BV1, FRESH, BV1.replace('Let’s look at', 'Consider')], 'Named Carbonyl Reactions')
+    expect(all.map((m) => m.index)).toEqual(expect.arrayContaining([1, 3]))
+    expect(all.map((m) => m.index)).not.toContain(2)
+  })
+  it('names all of them, and the second attempt asks for a different KIND', () => {
+    const a = buildFreshContentAppendix([BV1, FRESH], 2)
+    expect(a).toContain('(1) "'); expect(a).toContain('(2) "'); expect(a).toMatch(/different KIND/)
+    expect(buildFreshContentAppendix(BV1, 1)).not.toMatch(/different KIND/)
   })
 })
