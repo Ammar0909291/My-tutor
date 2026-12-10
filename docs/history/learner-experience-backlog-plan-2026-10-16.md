@@ -376,3 +376,9 @@ Fixes: "does that sound right (to you)?" is a confirm request and "you've spotte
 - KG intro line served after 5 and 2 calls (bio T12, chem T12): the teaching regeneration was discarding every retry that contained a question mark; it now keeps the teaching and drops the
   question sentences (`dropQuestionSentences`).
 - Not fixed: bio example repeats survive both correction attempts (EcoRI / insulin walk-through ×4).
+
+### Loop batch 17 (2026-12-10, production at 7af37287)
+5 % of replies over 1,000 characters (median 524); chemistry reached VERIFIED mastery; two confirm-backs left: physics "It sounds like the example clicked for you. Are you ready for the next part?" and
+biology "It sounds like you're saying … Did I understand that correctly?" (llmCallCount 2, not stripped). Fixes: "did I understand that correctly?" is a confirm request; "Are you ready /
+shall we / would you like me to …?" is a ready-check and is removed when it follows a framed progress report or is the whole reply (after real teaching it stays). Physics repeats persist
+(the scripted "continue" never answers, so the model re-introduces the same next idea) — not code-fixable without pacing changes.

@@ -118,3 +118,17 @@ describe('stripConfirmBack: a framed paraphrase that is itself the question (liv
     expect(stripConfirmBack('So you want the area of a circle? Multiply pi by the radius squared.').stripped).toBe(false)
   })
 })
+
+describe('stripConfirmBack: ready-checks and "understand that correctly?" (live loop batch 17)', () => {
+  it.each([
+    'It sounds like the example clicked for you. Are you ready for the next part?',
+    'It sounds like you’re saying the comparison of plant and animal cells makes sense to you. Did I understand that correctly?',
+    'Are you ready for the next part?',
+  ])('removes %s entirely', (s) => {
+    expect(stripConfirmBack(s)).toEqual({ text: '', stripped: true })
+  })
+  it('keeps a ready-question that follows real teaching', () => {
+    const s = 'Mitochondria make ATP by oxidising glucose in the cristae. Are you ready to try a question?'
+    expect(stripConfirmBack(s).stripped).toBe(false)
+  })
+})

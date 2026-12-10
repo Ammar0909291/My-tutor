@@ -376,7 +376,7 @@ export function repairMirrorWithVerdict(input: MirrorVerdictInput): MirrorVerdic
 // that feeds it, wherever they sit — and keeps everything that teaches.
 
 const CONFIRM_REQUEST_ANY_RE =
-  /(?:is\s+that\s+(?:right|correct)|am\s+i\s+right|did\s+i\s+(?:get|understand)\s+(?:that|it|you)\s+right|is\s+that\s+what\s+you\s+(?:meant|mean)|does\s+that\s+sound\s+(?:right|correct|accurate)(?:\s+to\s+you)?|have\s+i\s+got\s+that\s+right|have\s+i\s+understood\s+(?:you|that|this|it)\s+(?:correctly|right)|do\s+i\s+have\s+that\s+right|,\s*(?:right|correct)\s*\?|is\s+that\s+an?\s+(?:accurate|fair|correct)\s+(?:summary|description|reading)\b[^?]*\?|does\s+that\s+(?:sound\s+right|capture\s+(?:it|what\s+you\s+mean))\b[^?]*\?)\s*[?.!]*\s*$/i
+  /(?:is\s+that\s+(?:right|correct)|am\s+i\s+right|did\s+i\s+(?:get|understand)\s+(?:that|it|you|this)\s+(?:right|correctly)|is\s+that\s+what\s+you\s+(?:meant|mean)|does\s+that\s+sound\s+(?:right|correct|accurate)(?:\s+to\s+you)?|have\s+i\s+got\s+that\s+right|have\s+i\s+understood\s+(?:you|that|this|it)\s+(?:correctly|right)|do\s+i\s+have\s+that\s+right|,\s*(?:right|correct)\s*\?|is\s+that\s+an?\s+(?:accurate|fair|correct)\s+(?:summary|description|reading)\b[^?]*\?|does\s+that\s+(?:sound\s+right|capture\s+(?:it|what\s+you\s+mean))\b[^?]*\?)\s*[?.!]*\s*$/i
 const LET_ME_KNOW_RE =
   /^(?:please\s+)?let\s+me\s+know\s+if\s+(?:(?:that(?:'|’)?s|that\s+is|this\s+is|i(?:'|’)?ve\s+got\s+(?:it|that))\s+(?:right|correct|what\s+you\s+meant)|(?:that|this|it)\s+(?:matches|captures|fits)\s+(?:what\s+you\s+(?:meant|mean|were\s+(?:thinking|asking))|your\s+(?:thinking|question|understanding)))\b/i
 const FRAME_START_RE =
@@ -393,6 +393,8 @@ const isFrame = (s: string) => FRAME_START_RE.test(s) || FRAME_EXTRA_RE.test(s)
 /** A framed paraphrase that ends in a tag question ("…, correct?", "… — right?"). */
 /** A framed paraphrase that IS the question ("So you understand X and would like me to move on?"; live loop batch 16, chemistry). */
 const FRAMED_QUESTION_RE = /\b(?:understand|understood|followed|got\s+it|clicked|makes?\s+sense|ready|would\s+like\s+me\s+to|want\s+me\s+to|move\s+on|continue)\b[^?]*\?\s*$/i
+/** "Are you ready for the next part?" right after a framed progress report (live loop batch 17, physics), or as the whole reply: a check on the learner, not teaching. */
+const READY_CHECK_RE = /^(?:are\s+you\s+ready|shall\s+we|ready\s+(?:to|for)|would\s+you\s+like\s+(?:me\s+)?to|do\s+you\s+want\s+(?:me\s+)?to|want\s+me\s+to)\b[^?]*\?\s*$/i
 const TAG_CHECK_RE = /(?:,|—|–|-)\s*(?:correct|right|yes|true)\s*\?\s*$/i
 
 /**
@@ -414,9 +416,10 @@ export function stripConfirmBack(text: string): { text: string; stripped: boolea
     const drop: boolean[] = sentences.map(() => false)
     for (let i = 0; i < sentences.length; i++) {
       const f = flatApos(sentences[i].trim())
-      if (!(CONFIRM_REQUEST_ANY_RE.test(f) || LET_ME_KNOW_RE.test(f) || (isFrame(f) && (TAG_CHECK_RE.test(f) || FRAMED_QUESTION_RE.test(f))))) continue
+      const readyCheck = READY_CHECK_RE.test(f) && (sentences.length === 1 || (i > 0 && isFrame(flatApos(sentences[i - 1].trim()))))
+      if (!(CONFIRM_REQUEST_ANY_RE.test(f) || LET_ME_KNOW_RE.test(f) || readyCheck || (isFrame(f) && (TAG_CHECK_RE.test(f) || FRAMED_QUESTION_RE.test(f))))) continue
       // "Let me know if that matches what you meant." is a request to confirm on its own: it needs no paraphrase before it.
-      const selfFramed = isFrame(f) || LET_ME_KNOW_RE.test(f) || FIRST_PERSON_CHECK_RE.test(f)
+      const selfFramed = isFrame(f) || LET_ME_KNOW_RE.test(f) || FIRST_PERSON_CHECK_RE.test(f) || readyCheck
       const prevFramed = i > 0 && isFrame(flatApos(sentences[i - 1].trim()))
       const prevDropped = i > 0 && drop[i - 1]
       if (!(selfFramed || prevFramed || prevDropped)) continue
