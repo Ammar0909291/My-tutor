@@ -367,3 +367,12 @@ KG intro line as the reply twice (bio T17 after 4 calls; math T12 with llmCallCo
 the concept has few distinct examples — left as is).
 Fixes: "does that sound right (to you)?" is a confirm request and "you've spotted/noticed/identified/…" are progress frames; the final backstop now replaces a reply that IS the concept intro line
 (`fin.body === conceptFallbackText(...)`) with one teaching regeneration (`[kg-intro-final]` log), whichever stage produced it.
+
+### Loop batch 16 (2026-12-10, production at 174337a6)
+2 % of replies over 1,000 characters (median 498); mastery 0/5; no "no picture" except English (no figure). Remaining: bio/chem confirm-backs and KG intro lines, bio repeats.
+- Biology T9 "So you understand that using the same restriction enzyme … ligated together." (llmCallCount 1) and chemistry T13 "So you understand … and would like me to move on …?" were not stripped:
+  a lone "So you understand/understood/followed/got …" reply is now a stub (the old pinned test, written when an emptied reply fell back to the KG intro line, is replaced), and a framed
+  paraphrase that is itself a question (`FRAMED_QUESTION_RE`) is a confirm-back. A lone "So you have two options." stays.
+- KG intro line served after 5 and 2 calls (bio T12, chem T12): the teaching regeneration was discarding every retry that contained a question mark; it now keeps the teaching and drops the
+  question sentences (`dropQuestionSentences`).
+- Not fixed: bio example repeats survive both correction attempts (EcoRI / insulin walk-through ×4).

@@ -10910,6 +10910,7 @@ CRITICAL: The [ASSESSMENT_RESULT ...] tag appears ONCE, at the very end, never m
       const regenerateTeaching = async (why: string): Promise<string | null> => {
         const { stripAttemptTag: stripAttemptTagRt } = await import('@/lib/teaching/attemptVectorSignal')
         const { stripConfirmBack: stripCbRt } = await import('@/lib/teaching/attributionGuard')
+        const { dropQuestionSentences: dropQsRt } = await import('@/lib/teaching/confirmBackRepair')
         // Live loop batch 14: after an open question ("Why must the fuse be in the live wire?") the learner said "please continue"; every regeneration
         // asked another question or restated them and the KG intro line was served. The unanswered question is named so the retry ANSWERS it.
         let ownQuestion = ''
@@ -10923,7 +10924,9 @@ CRITICAL: The [ASSESSMENT_RESULT ...] tag appears ONCE, at the very end, never m
             (ownQuestion ? `Your previous message asked "${ownQuestion}" and the learner asked to continue without answering. Answer that question yourself in one or two sentences, then ` : '') +
             'Teach the NEXT single idea of this lesson in 2 to 4 sentences, using only what this lesson covers. Do NOT ask a question and do NOT announce one.',
           accept: (retry) => {
-            const t = stripCbRt(stripAttemptTagRt(retry).replace(/<!--[\s\S]*?-->/g, '').replace(/^\s*VISUAL:\s*\S+\s*$/gim, '')).text.trim()
+            let t = stripCbRt(stripAttemptTagRt(retry).replace(/<!--[\s\S]*?-->/g, '').replace(/^\s*VISUAL:\s*\S+\s*$/gim, '')).text.trim()
+            // A retry that teaches and then asks a question keeps its teaching (live loop batch 16: every retry was discarded for one trailing question).
+            if (/\?/.test(t)) t = dropQsRt(t).trim()
             return t.split(/\s+/).filter(Boolean).length >= 12 && !/\?/.test(t) && !/:\s*$/.test(t) ? t : null
           },
         })

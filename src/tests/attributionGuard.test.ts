@@ -47,8 +47,12 @@ describe('a bare progress restatement opening a reply is dropped when teaching f
     const r = stripConfirmBack('So you understood the previous example about the Galois group. Consider the map sigma on the field.')
     expect(r.text).toBe('Consider the map sigma on the field.')
   })
-  it('leaves a lone sentence alone', () => {
-    expect(stripConfirmBack('So you understood the example.').stripped).toBe(false)
+  it('a lone progress report is a stub and is removed (the caller regenerates; live loop batch 16, "So you understand that using the same restriction enzyme … ligated together.")', () => {
+    expect(stripConfirmBack('So you understood the example.')).toEqual({ text: '', stripped: true })
+    expect(stripConfirmBack('So you understand that using the same restriction enzyme creates complementary sticky ends, allowing the gene fragment and vector to be ligated together.').stripped).toBe(true)
+  })
+  it('a lone "So you have two options." is teaching and stays', () => {
+    expect(stripConfirmBack('So you have two options for the base case.').stripped).toBe(false)
   })
 })
 
@@ -103,5 +107,14 @@ describe('stripConfirmBack: "does that sound right to you?" after a progress fra
   it('leaves an unframed authored question alone', () => {
     const s = 'Context clues point to the right meaning. Does that sound right? Look at the sentence around the word.'
     expect(stripConfirmBack(s).stripped).toBe(false)
+  })
+})
+
+describe('stripConfirmBack: a framed paraphrase that is itself the question (live loop batch 16)', () => {
+  it('removes "So you understand … and would like me to move on …?"', () => {
+    expect(stripConfirmBack('So you understand the previous explanation and would like me to move on to the next part of naming complexes?')).toEqual({ text: '', stripped: true })
+  })
+  it('keeps a rhetorical framed question that is not a check', () => {
+    expect(stripConfirmBack('So you want the area of a circle? Multiply pi by the radius squared.').stripped).toBe(false)
   })
 })

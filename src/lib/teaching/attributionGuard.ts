@@ -391,6 +391,8 @@ const FRAME_EXTRA_RE = /^(?:so\s+)?(?:i\s+(?:take|gather)\s+it\b|i\s+(?:understa
 const FIRST_PERSON_CHECK_RE = /\b(?:have\s+i\s+(?:got|understood|gotten)\b|did\s+i\s+(?:get|understand)\b|am\s+i\s+(?:right|correct)\b|do\s+i\s+have\s+(?:that|it|this)\s+right\b)/i
 const isFrame = (s: string) => FRAME_START_RE.test(s) || FRAME_EXTRA_RE.test(s)
 /** A framed paraphrase that ends in a tag question ("…, correct?", "… — right?"). */
+/** A framed paraphrase that IS the question ("So you understand X and would like me to move on?"; live loop batch 16, chemistry). */
+const FRAMED_QUESTION_RE = /\b(?:understand|understood|followed|got\s+it|clicked|makes?\s+sense|ready|would\s+like\s+me\s+to|want\s+me\s+to|move\s+on|continue)\b[^?]*\?\s*$/i
 const TAG_CHECK_RE = /(?:,|—|–|-)\s*(?:correct|right|yes|true)\s*\?\s*$/i
 
 /**
@@ -412,7 +414,7 @@ export function stripConfirmBack(text: string): { text: string; stripped: boolea
     const drop: boolean[] = sentences.map(() => false)
     for (let i = 0; i < sentences.length; i++) {
       const f = flatApos(sentences[i].trim())
-      if (!(CONFIRM_REQUEST_ANY_RE.test(f) || LET_ME_KNOW_RE.test(f) || (isFrame(f) && TAG_CHECK_RE.test(f)))) continue
+      if (!(CONFIRM_REQUEST_ANY_RE.test(f) || LET_ME_KNOW_RE.test(f) || (isFrame(f) && (TAG_CHECK_RE.test(f) || FRAMED_QUESTION_RE.test(f))))) continue
       // "Let me know if that matches what you meant." is a request to confirm on its own: it needs no paraphrase before it.
       const selfFramed = isFrame(f) || LET_ME_KNOW_RE.test(f) || FIRST_PERSON_CHECK_RE.test(f)
       const prevFramed = i > 0 && isFrame(flatApos(sentences[i - 1].trim()))
@@ -424,8 +426,8 @@ export function stripConfirmBack(text: string): { text: string; stripped: boolea
     // A bare restatement opening the reply ("So you understood the previous example about ...") with no request after it: the tutor
     // reporting the learner's progress back instead of teaching (live 2026-10-19, "please continue"). Dropped when teaching follows.
     if (sentences.length > 1 && /^so\s+(?:you\s+(?:understood|understand|followed|got|have)|i\s+take\s+it)\b/i.test(flatApos(sentences[0].trim())) && !drop[0]) drop[0] = true
-    // The same restatement as the WHOLE reply is a stub: nothing is taught, so the caller regenerates (only the "So I take it …" shape; a lone "So you understood the example." stays, pinned by the existing test).
-    if (sentences.length === 1 && /^so\s+i\s+take\s+it\b/i.test(flatApos(sentences[0].trim())) && !drop[0]) drop[0] = true
+    // The same restatement as the WHOLE reply is a stub: nothing is taught, so the caller regenerates ("So I take it …" and "So you understand/understood/followed/got …"; since an emptied reply is regenerated rather than replaced by the KG intro line, a lone progress report is a stub).
+    if (sentences.length === 1 && /^so\s+(?:i\s+take\s+it|you\s+(?:understood|understand|followed|got))\b/i.test(flatApos(sentences[0].trim())) && !drop[0]) drop[0] = true
     if (!drop.some(Boolean)) return para
     stripped = true
     return sentences.filter((_, i) => !drop[i]).join(' ').trim()
