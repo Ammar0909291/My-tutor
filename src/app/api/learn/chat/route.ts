@@ -10910,8 +10910,17 @@ CRITICAL: The [ASSESSMENT_RESULT ...] tag appears ONCE, at the very end, never m
       const regenerateTeaching = async (why: string): Promise<string | null> => {
         const { stripAttemptTag: stripAttemptTagRt } = await import('@/lib/teaching/attemptVectorSignal')
         const { stripConfirmBack: stripCbRt } = await import('@/lib/teaching/attributionGuard')
+        // Live loop batch 14: after an open question ("Why must the fuse be in the live wire?") the learner said "please continue"; every regeneration
+        // asked another question or restated them and the KG intro line was served. The unanswered question is named so the retry ANSWERS it.
+        let ownQuestion = ''
+        try {
+          const lastTutor = historyScope.messages.find((m) => m.role !== MessageRole.USER)
+          const qs = String(lastTutor?.content ?? '').replace(/\*\*/g, '').split(/(?<=[.!?])\s+/).filter((x) => /\?\s*$/.test(x.trim()))
+          ownQuestion = (qs[qs.length - 1] ?? '').trim().slice(0, 240)
+        } catch { /* no hint */ }
         return repairStubReply('', why, {
           appendix: '\n\nOUTPUT REJECTED (server-side check). Your reply held nothing to show the learner (it announced a question that never came, or only restated their words). ' +
+            (ownQuestion ? `Your previous message asked "${ownQuestion}" and the learner asked to continue without answering. Answer that question yourself in one or two sentences, then ` : '') +
             'Teach the NEXT single idea of this lesson in 2 to 4 sentences, using only what this lesson covers. Do NOT ask a question and do NOT announce one.',
           accept: (retry) => {
             const t = stripCbRt(stripAttemptTagRt(retry).replace(/<!--[\s\S]*?-->/g, '').replace(/^\s*VISUAL:\s*\S+\s*$/gim, '')).text.trim()
@@ -10941,10 +10950,16 @@ CRITICAL: The [ASSESSMENT_RESULT ...] tag appears ONCE, at the very end, never m
             if (mcqHoisted) {
               next = 'Let me check your thinking with this.'
             } else {
-              const { getKGNode } = await import('@/lib/curriculum/knowledgeGraph')
-              const node = resolvedConceptId ? getKGNode(resolvedConceptId) : null
-              const { conceptFallbackText } = await import('@/lib/teaching/conceptFallback')
-              next = node?.title && node.description ? conceptFallbackText(node.title, node.description) : "Good — let's keep going."
+              // One teaching regeneration (it answers the learner's unanswered question) before the KG intro line.
+              let regenCb: string | null = null
+              try { regenCb = await regenerateTeaching('confirm-back-fallback') } catch { /* the KG fallback stands */ }
+              if (regenCb) next = regenCb
+              else {
+                const { getKGNode } = await import('@/lib/curriculum/knowledgeGraph')
+                const node = resolvedConceptId ? getKGNode(resolvedConceptId) : null
+                const { conceptFallbackText } = await import('@/lib/teaching/conceptFallback')
+                next = node?.title && node.description ? conceptFallbackText(node.title, node.description) : "Good — let's keep going."
+              }
             }
             if (cbPointer.pointer) next = `${next}\n\n${cbPointer.pointer}`
           }

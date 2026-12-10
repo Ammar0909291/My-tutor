@@ -16,3 +16,13 @@ describe('reply length instruction', () => {
     expect(lang).toBeGreaterThan(len)
   })
 })
+
+describe('the teaching regeneration before the KG intro fallback (live loop batch 14)', () => {
+  const route = readFileSync('src/app/api/learn/chat/route.ts', 'utf8')
+  it('is used before the confirm-back fallback and the final fallbacks, and names the unanswered question', () => {
+    expect(route).toContain("regenerateTeaching('confirm-back-fallback')")
+    expect(route).toContain("regenerateTeaching('delivery-fallback')")
+    expect(route).toContain("regenerateTeaching('blank-fallback')")
+    expect(route).toMatch(/the learner asked to continue without answering\. Answer that question yourself/)
+  })
+})

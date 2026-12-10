@@ -52,7 +52,7 @@ describe('route wiring', () => {
     const strip = route.indexOf('stripConfirmBack(cleanText)')
     expect(verdict).toBeGreaterThan(0)
     expect(strip).toBeGreaterThan(verdict)
-    expect(route.slice(strip, strip + 1200)).toContain('conceptFallbackText')
+    expect(route.slice(strip, strip + 2200)).toContain('conceptFallbackText')
   })
 })
 

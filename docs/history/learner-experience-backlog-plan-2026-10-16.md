@@ -354,3 +354,9 @@ Reply length: 6 % of replies over 1,000 characters (was 15-40 %), median 585 —
   fallback now try one teaching regeneration (`regenerateTeaching`) before using it.
 - The repeat guard fired but the model re-picked the same example (math: the cube root of 2 three times): the appendix now names up to three earlier texts and a second, stricter
   attempt asks for a different KIND of example.
+
+### Loop batch 14 (2026-12-10, production at a7457d82)
+Verified mastery 0/5 (scripted wrong answers; chem reached 3 correct checks), 7 % of replies over 1,000 characters (median 568), no confirm-backs, one reworded repeat (math T15), no "no picture".
+Remaining defect: after an OPEN question the learner said "please continue" (math T13, physics T12): every regeneration asked another question or restated them, so the KG intro line was served
+(llmCallCount 3). Fix: `regenerateTeaching` now names the tutor's own unanswered question and tells the retry to answer it, and it also runs before the in-block confirm-back KG fallback
+(figure pointer preserved).
