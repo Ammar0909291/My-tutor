@@ -328,3 +328,10 @@ Fix: `src/lib/teaching/exampleRepeatGuard.ts` (content-word overlap with earlier
 vocabulary) + one regeneration in `chat/route.ts` (`[repeat-example]` log) that names the earlier text and asks for a different example; the retry is kept only when it is no
 longer a repeat, else the original stands. Skipped on graded turns, turns with a card, and diagram requests. Replay on the batch-10 transcripts flags chem T11/T14/T20, bio
 T8/T12/T14/T20, math T14/T20 and nothing on first-time replies. Re-verify live with a new batch after deploy (watch `[repeat-example]`).
+
+### Live batch 11 (2026-12-10, production at 9df87f49)
+chem states-of-matter and English citations reached VERIFIED mastery; no reworded repeats flagged on non-diagram turns (the repeat guard is live). One confirm-back still
+reached a learner as the whole reply (physics moment-of-inertia T15, "So you understand … have I got that right?", llmCallCount 2) although `stripConfirmBack` strips that
+exact string offline, so a stage after the main strip puts one back. Backstop: a final strip + repair + fallback right before the picture-acknowledgement step
+(`[confirm-back-final]` log). Root-cause stage not identified (runtime logs on the Hobby plan keep one hour); check the log tag after deploy to see how often it fires.
+Also seen: the KG intro line served as a reply once (bio T18).

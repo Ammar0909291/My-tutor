@@ -13670,6 +13670,33 @@ CRITICAL: The [ASSESSMENT_RESULT ...] tag appears ONCE, at the very end, never m
       } catch (npErr) {
         console.warn('[no-picture-repair] skipped:', npErr)
       }
+      // ── THE CONFIRM-BACK, ONE LAST TIME (2026-12-10, live batch 11) ──────
+      // "So you understand that … have I got that right?" reached a learner as the WHOLE reply (physics, "please continue") although the strip
+      // above removes exactly that text, so a later stage put one back. Every stage has run by here: strip it once more and, when nothing is
+      // left, one regeneration; the KG intro line only as the last resort.
+      if (!serveLessonComplete) {
+        try {
+          const { stripConfirmBack: stripCbFinal } = await import('@/lib/teaching/attributionGuard')
+          const { splitVisualPointer: splitCbFinal } = await import('@/lib/teaching/visual/visualAcknowledgement')
+          const fin = splitCbFinal(cleanText)
+          const cbf = stripCbFinal(fin.body)
+          if (cbf.stripped) {
+            let next = (await repairStubReply(cbf.text, 'confirm-back-final')) ?? (await repairStubReply(cbf.text, 'confirm-back-final')) ?? cbf.text
+            if (!next.trim()) {
+              if (mcqHoisted) next = 'Let me check your thinking with this.'
+              else {
+                const { getKGNode } = await import('@/lib/curriculum/knowledgeGraph')
+                const nodeCbf = resolvedConceptId ? getKGNode(resolvedConceptId) : null
+                const { conceptFallbackText } = await import('@/lib/teaching/conceptFallback')
+                next = nodeCbf?.title && nodeCbf.description ? conceptFallbackText(nodeCbf.title, nodeCbf.description) : "Good — let's keep going."
+              }
+            }
+            console.log('[confirm-back-final] ' + JSON.stringify({ charsBefore: cleanText.length, charsAfter: next.length }))
+            cleanText = fin.pointer ? `${next}\n\n${fin.pointer}` : next
+          }
+        } catch { /* non-fatal — a repair must never break a turn */ }
+      }
+
       // AN UNMET PICTURE REQUEST IS SAID OUT LOUD (acknowledgeUnavailablePicture).
       // Here, at the final response, because EVERY serving path converges here:
       // the two production turns that exposed it were served from Explanation
