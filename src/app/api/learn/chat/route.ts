@@ -14142,7 +14142,18 @@ CRITICAL: The [ASSESSMENT_RESULT ...] tag appears ONCE, at the very end, never m
           const stubBody = stubParts.body.trim()
           const stubWords = stubBody.split(/\s+/).filter(Boolean).length
           const graded = /^(?:not quite|that(?:'|’)s right|correct|yes[,.! ]|exactly|well done|good (?:try|thinking))/i.test(stubBody)
-          if (stubBody && !/\?\s*$/.test(stubBody) && !graded) {
+          // A bare question that is the previous tutor question again ("Which compound has the higher melting point …?" twice in a row, live batch 6, chemistry) teaches nothing new.
+          let repeatsOwnQuestion = false
+          if (stubBody && /\?\s*$/.test(stubBody) && stubWords < 45 && !graded) {
+            try {
+              const erq = await import('@/lib/teaching/exampleRepeatGuard')
+              const lastTutorMsg = String(historyScope.messages.find((m) => m.role !== MessageRole.USER)?.content ?? '')
+              const prevQs = lastTutorMsg.replace(/\*\*/g, '').split(/(?<=[.!?])\s+/).filter((q) => /\?\s*$/.test(q.trim()))
+              const qa = erq.contentTokens(stubBody)
+              repeatsOwnQuestion = prevQs.some((q) => { const sim = erq.similarity(qa, erq.contentTokens(q)); return sim.shared >= 5 && sim.overlap >= 0.7 })
+            } catch { /* not a repeat */ }
+          }
+          if (stubBody && (repeatsOwnQuestion || (!/\?\s*$/.test(stubBody) && !graded))) {
             const { getKGNode: kgStub } = await import('@/lib/curriculum/knowledgeGraph')
             const { conceptFallbackText: introStub } = await import('@/lib/teaching/conceptFallback')
             const nodeStub = resolvedConceptId ? kgStub(resolvedConceptId) : null
@@ -14151,9 +14162,12 @@ CRITICAL: The [ASSESSMENT_RESULT ...] tag appears ONCE, at the very end, never m
             const echoesDescription = Boolean(nodeStub?.description && stubWords < 45 && norm(stubBody).includes(norm(nodeStub.description).slice(0, 60)))
             // "Now let's look at why the temperature behaves differently in the stratosphere." as the WHOLE reply announces a lesson step and teaches nothing (live batch 5, chemistry).
             const announcesOnly = stubWords < 24 && !/[.!?]\s+\S/.test(stubBody) && /^(?:(?:now|next|okay|ok|great|alright)[,!]?\s+)?(?:let(?:'|’)s|we(?:'ll|\s+will)|i(?:'ll|\s+will))\s+(?:look|move|turn|see|explore|go|start|begin|continue|talk|focus)\b/i.test(stubBody)
-            if (stubWords < 12 || isIntro || echoesDescription || announcesOnly) {
+            // Every sentence an acknowledgement or an announcement ("I'm glad the ideas are clicking for you! Now let's see how you can transfer what you've learned."), nothing taught.
+            const ackSentences = stubBody.split(/(?<=[.!?])\s+/).filter(Boolean)
+            const ackOnly = stubWords < 32 && ackSentences.length > 0 && ackSentences.every((sn) => /^(?:(?:great|good|nice|excellent|perfect|wonderful|awesome)\b|i(?:'|’)?m\s+glad|glad\s|that(?:'|’)?s\s+(?:great|good|wonderful)|well\s+done|now,?\s+let(?:'|’)?s|next,?\s+let(?:'|’)?s|let(?:'|’)?s\s+(?:look|move|see|turn|explore|go|start|begin|continue|talk|focus))/i.test(sn.trim()))
+            if (repeatsOwnQuestion || ackOnly || stubWords < 12 || isIntro || echoesDescription || announcesOnly) {
               const regenStub = await regenerateTeaching('stub-final')
-              console.log('[stub-final] ' + JSON.stringify({ conceptId: resolvedConceptId ?? null, words: stubWords, isIntro, echoesDescription, announcesOnly, repaired: regenStub !== null }))
+              console.log('[stub-final] ' + JSON.stringify({ conceptId: resolvedConceptId ?? null, words: stubWords, isIntro, echoesDescription, announcesOnly, ackOnly, repeatsOwnQuestion, repaired: regenStub !== null }))
               if (regenStub) cleanText = stubParts.pointer ? `${regenStub}\n\n${stubParts.pointer}` : regenStub
             }
           }

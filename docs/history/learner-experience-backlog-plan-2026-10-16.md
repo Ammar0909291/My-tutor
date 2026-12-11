@@ -443,3 +443,10 @@ Reading found two more presentation/stub defects: (1) math T10 served an authore
 `softenCapitalisedConnectors` (closed list of function words, never AND/OR/NOT, never next to a real caps run); (2) chemistry T12 answered "please continue" with the single announcement "Now let's look at why the temperature
 behaves differently in the stratosphere." — the last-stage stub net now also catches an announcement-only reply (`announcesOnly`). Five batches done as requested; remaining items for the owner are unchanged (G2 length /
 question targets, "continue" pacing, concepts without a figure).
+
+### Batch 6 (2026-12-11, production at 83bcad99; user: "run another batch")
+phys inelastic collisions, math polygon, eng IPA basics, chem ionic bonding, bio systems-biology intro; 4 % over 1,000 chars (median 488); bio reached VERIFIED mastery; detectors clean. Reading found:
+(1) physics T3: the reply to "explain with an example" was the figure self-description plus the KG intro line, which was ungrammatical ("we will look at in an inelastic collision momentum is conserved …") — `conceptFallbackText`
+now says "we will see that" for a description that opens with a preposition/conjunction; (2) math T17 "I'm glad the ideas are clicking for you! Now let's see how you can transfer what you've learned." — a reply made only of acknowledgements
+and announcements: the last-stage stub net's `ackOnly`; (3) chem T15/T16 asked the same bare question twice in a row ("Which compound has the higher melting point, CaO or NaCl …?") — `repeatsOwnQuestion` in the same net regenerates
+a teaching reply that answers it. Not fixed: the figure-self-description answer to an example request (figureReference path) — a separate, rarer path.

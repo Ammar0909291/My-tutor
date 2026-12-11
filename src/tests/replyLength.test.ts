@@ -67,12 +67,20 @@ describe('a stub is never the last word (five-batch loop, batch 2)', () => {
     const route = readFileSync('src/app/api/learn/chat/route.ts', 'utf8')
     const at = route.indexOf("regenerateTeaching('stub-final')")
     expect(at).toBeGreaterThan(0)
-    const block = route.slice(at - 2200, at + 400)
+    const block = route.slice(at - 4200, at + 400)
     expect(block).toContain('!servedMcq')
     expect(block).toContain('!mcqGradeHoisted')
     expect(block).toMatch(/stubWords < 12 \|\| isIntro \|\| echoesDescription \|\| announcesOnly/)
     // it runs after the blank-reply net and the repeated-fallback net, i.e. last
     expect(at).toBeGreaterThan(route.indexOf("'[fallback-repeat] '"))
     expect(at).toBeGreaterThan(route.indexOf("'[empty-reply-net] '"))
+  })
+})
+
+describe('the last-stage stub net also catches acknowledgement-only replies and a repeated bare question (live batch 6)', () => {
+  const route = readFileSync('src/app/api/learn/chat/route.ts', 'utf8')
+  it('is wired', () => {
+    expect(route).toMatch(/repeatsOwnQuestion \|\| ackOnly \|\| stubWords < 12 \|\| isIntro \|\| echoesDescription \|\| announcesOnly/)
+    expect(route).toContain('const ackOnly = stubWords < 32')
   })
 })

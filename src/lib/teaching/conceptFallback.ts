@@ -27,7 +27,7 @@ export function conceptFallbackText(title: string, description: string): string 
   const isSentence = /\b(?:is|are|was|were|has|have|can|cannot|means?|describes?|explains?|shows?|refers?|happens?|occurs?|forms?|moves?|makes?|uses?|gives?|depends?)\b/i.test(d)
   const isSyllabus = !isSentence && (d.match(/,/g) ?? []).length >= 2 && /^[^,.]{1,40},/.test(d)
   if (!isList && !isSyllabus) return d
-  if (!isList) return `In this lesson on ${t} we will look at ${d.charAt(0).toLowerCase()}${d.slice(1).replace(/[.!?]+$/, '')}.`
+  if (!isList) return `In this lesson on ${t} we will look at ${d.charAt(0).toLowerCase()}${d.slice(1).replace(/[.!?]+$/, '')}.`   // (syllabus phrases only)
   // CHEM-064 (2026-10-05, chemistry real-learner run): "Pure Substances and
   // Mixtures covers: Elements and compounds as pure substances; homogeneous and
   // heterogeneous mixtures; separation techniques." reached learners as a
@@ -37,7 +37,10 @@ export function conceptFallbackText(title: string, description: string): string 
   const items = d.replace(/[.;]\s*$/, '').split(/\s*;\s*/).filter(Boolean)
     .map((item, i) => (i === 0 ? item.charAt(0).toLowerCase() + item.slice(1) : item))
   const list = items.length > 1 ? `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}` : items[0]
-  return `In this lesson on ${t} we will look at ${list}.`
+  // A description that opens with a preposition or a conjunction ("in an inelastic collision momentum is conserved …") cannot follow "we will look at" ("we will look at in an inelastic
+  // collision …": live, five-batch loop batch 6, physics): it is said with "we will see that" instead.
+  const lead = /^(?:in|on|at|for|when|if|as|with|during|after|before|how|why|because|while)\b/i.test(items[0] ?? '') ? 'we will see that' : 'we will look at'
+  return `In this lesson on ${t} ${lead} ${list}.`
 }
 
 /** Said instead of repeating the concept fallback on consecutive turns (see route.ts). */
