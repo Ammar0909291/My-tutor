@@ -60,3 +60,16 @@ export function softenShoutedHeadings(text: string): string {
     return out.join('')
   }).join('')
 }
+
+/**
+ * A DANGLING BOLD MARKER (live, five-batch loop batch 4, biology: "** Here a neutral sound (the bell) is repeatedly paired with food …"): an unbalanced `**` at the very start
+ * or end of a reply is removed so it is not printed as two asterisks. Only when the count of `**` is odd, so balanced bold is never touched.
+ */
+export function stripStrayBold(text: string): string {
+  if (typeof text !== 'string' || !text.includes('**')) return text
+  if (((text.match(/\*\*/g) ?? []).length) % 2 === 0) return text
+  let t = text
+  if (/^\s*\*\*\s/.test(t)) t = t.replace(/^(\s*)\*\*\s+/, '$1')
+  else if (/\s\*\*\s*$/.test(t)) t = t.replace(/\s*\*\*\s*$/, '')
+  return t
+}

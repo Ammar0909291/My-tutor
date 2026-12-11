@@ -428,3 +428,11 @@ repairs: bio T10 "I'm glad the picture of amyloid-beta plaques … is clicking f
 "Attending fully to a speaker, including verbal and nonverbal signals of engagement and understanding." (the KG description echoed). The runtime logs show most regenerations succeed (attempt 1 comes back as a confirm-back the
 strip empties, attempts 2-3 are ok) but some paths still end on a stub. Rather than chase each stage: a LAST stage after the blank-reply and fallback-repeat nets (`[stub-final]`) regenerates once any reply of under 12 words,
 equal to the KG intro line, or echoing the KG description (not on graded turns, questions, cards, or when the learner asked a question).
+
+### Five-batch loop, batches 3-4 (2026-12-11, production at 46c2f9fd)
+Batch 3 (bio transcription, eng thesis statements, chem kinetic theory, phys work, math convex optimization): detectors clean, 8 % over 1,000 chars, no systemic defect found reading all transcripts (minor: a doubled
+"cos 30° cos 30°" in a model-written worked example).
+Batch 4 (chem coordination isomerism, phys particle classification, bio learning and behaviour, eng question formation, math Fourier sine/cosine): 6 % over 1,000, detectors clean. Reading found two defects:
+(1) English T11 opened "You have seen this question before in this lesson — here it is once more. Not quite — the answer is: …": the re-ask introduction was put BEFORE the verdict on the learner's last answer, so it read as
+if the verdict were about the re-asked card — `labelReaskedCard` now appends the introduction after a leading verdict; (2) biology T16 began with a dangling "** " — `stripStrayBold` (odd count of `**`, leading/trailing
+only) at the final stage. Not fixed: a model-invented example (a sea turtle "imprinting on an artificial light") — model content, no generic check.

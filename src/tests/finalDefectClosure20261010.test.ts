@@ -254,6 +254,12 @@ describe('Issue B — the reply when no new card ships', () => {
     expect(a.text.startsWith(QUIZ_REASK_LEAD)).toBe(true)
     expect(labelReaskedCard(a.text).changed).toBe(false)
   })
+  it('a re-asked card after a verdict is introduced AFTER the verdict, straight before the card (five-batch loop batch 4)', () => {
+    const r = labelReaskedCard('Not quite — the answer is: No — "is" is already an auxiliary verb.')
+    expect(r.text.startsWith('Not quite')).toBe(true)
+    expect(r.text.endsWith(QUIZ_REASK_LEAD)).toBe(true)
+    expect(labelReaskedCard(r.text).changed).toBe(false)
+  })
   it('the teaching floor\'s own exhausted line is not repeated', () => {
     const floor = 'You have answered every practice question I have on Rate Law in this lesson, so here is the idea once more.\n\n' + WORKED
     expect(quizRequestNotice({ cardAttached: false, cardIsTheUnansweredOne: false, poolExhausted: true, conceptTitle: 'Rate Law', reply: floor }).changed).toBe(false)

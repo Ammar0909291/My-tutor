@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { softenShoutedHeadings } from '@/lib/teaching/shoutedText'
+import { softenShoutedHeadings, stripStrayBold } from '@/lib/teaching/shoutedText'
 
 const SAMPLE = 'THE L² FOURIER TRANSFORM REQUIRES EXTENSION BY DENSITY — NEVER THE SAME DIRECT INTEGRAL FORMULA AS THE CLASSICAL L¹ TRANSFORM: the function sin(t)/t is in L²(R). The Fourier transform preserves the norm.'
 
@@ -20,5 +20,14 @@ describe('softenShoutedHeadings', () => {
   it('works paragraph by paragraph', () => {
     const t = 'NEVER CONFUSE THE RATE WITH THE EXTENT OF REACTION: they differ.\n\nSecond paragraph stays.'
     expect(softenShoutedHeadings(t)).toBe('Never confuse the rate with the extent of reaction: they differ.\n\nSecond paragraph stays.')
+  })
+})
+
+describe('stripStrayBold', () => {
+  it('removes a dangling leading or trailing ** and leaves balanced bold alone', () => {
+    expect(stripStrayBold('** Here a neutral sound is paired with food.')).toBe('Here a neutral sound is paired with food.')
+    expect(stripStrayBold('The bell is the **conditioned stimulus.')).toBe('The bell is the **conditioned stimulus.')
+    expect(stripStrayBold('Finish the sentence **')).toBe('Finish the sentence')
+    expect(stripStrayBold('The **bell** is neutral. **Food** is unconditioned.')).toBe('The **bell** is neutral. **Food** is unconditioned.')
   })
 })

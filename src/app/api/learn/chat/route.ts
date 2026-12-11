@@ -13819,8 +13819,8 @@ CRITICAL: The [ASSESSMENT_RESULT ...] tag appears ONCE, at the very end, never m
 
       // An all-caps rule line from an authored explanation reads as shouting (math.fnal.fourier-transform, live batch 26): sentence case, presentation only. See shoutedText.ts.
       try {
-        const { softenShoutedHeadings } = await import('@/lib/teaching/shoutedText')
-        cleanText = softenShoutedHeadings(cleanText)
+        const { softenShoutedHeadings, stripStrayBold } = await import('@/lib/teaching/shoutedText')
+        cleanText = stripStrayBold(softenShoutedHeadings(cleanText))
       } catch { /* presentation only */ }
 
       // AN UNMET PICTURE REQUEST IS SAID OUT LOUD (acknowledgeUnavailablePicture).

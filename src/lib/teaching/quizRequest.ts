@@ -56,7 +56,10 @@ export const QUIZ_REASK_LEAD = 'You have seen this question before in this lesso
 /** A re-asked card is introduced as one the learner has seen. Idempotent. */
 export function labelReaskedCard(reply: string): { text: string; changed: boolean } {
   const t = (reply ?? '').trim()
-  if (t.startsWith(QUIZ_REASK_LEAD)) return { text: reply, changed: false }
+  if (t.includes(QUIZ_REASK_LEAD)) return { text: reply, changed: false }
+  // A reply that opens with the verdict on the learner's last answer keeps it first and introduces the card AFTER it, straight before the card: "You have seen this
+  // question before … Not quite — the answer is: …" read as if the verdict were about the re-asked card (live, five-batch loop batch 4, English).
+  if (/^(?:not quite|that(?:'|’)s right|correct\b|yes, exactly|exactly right|well done|good (?:try|thinking))/i.test(t)) return { text: `${t}\n\n${QUIZ_REASK_LEAD}`, changed: true }
   return { text: t ? `${QUIZ_REASK_LEAD}\n\n${t}` : QUIZ_REASK_LEAD, changed: true }
 }
 
