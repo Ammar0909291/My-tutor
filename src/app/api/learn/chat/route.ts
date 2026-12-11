@@ -13817,6 +13817,12 @@ CRITICAL: The [ASSESSMENT_RESULT ...] tag appears ONCE, at the very end, never m
         } catch { /* non-fatal — a repair must never break a turn */ }
       }
 
+      // An all-caps rule line from an authored explanation reads as shouting (math.fnal.fourier-transform, live batch 26): sentence case, presentation only. See shoutedText.ts.
+      try {
+        const { softenShoutedHeadings } = await import('@/lib/teaching/shoutedText')
+        cleanText = softenShoutedHeadings(cleanText)
+      } catch { /* presentation only */ }
+
       // AN UNMET PICTURE REQUEST IS SAID OUT LOUD (acknowledgeUnavailablePicture).
       // Here, at the final response, because EVERY serving path converges here:
       // the two production turns that exposed it were served from Explanation

@@ -144,3 +144,13 @@ describe('stripConfirmBack: "let me know if that matches what you understand" (l
     expect(stripConfirmBack('Field strength is force per unit charge. Please let me know if that matches what you understand.').text).toBe('Field strength is force per unit charge.')
   })
 })
+
+describe('stripConfirmBack: "So I\'m hearing …" and a lone "I\'m glad …" reply (live batch 26)', () => {
+  it('removes "So I’m hearing that … does that sound right?"', () => {
+    expect(stripConfirmBack('So I’m hearing that the previous explanation clicked for you and you’re ready to move on—does that sound right?')).toEqual({ text: '', stripped: true })
+  })
+  it('removes a lone "I’m glad … clicked for you." and keeps one that is followed by teaching', () => {
+    expect(stripConfirmBack('I’m glad the lever example clicked for you.')).toEqual({ text: '', stripped: true })
+    expect(stripConfirmBack('I’m glad it helped. A lever trades force for distance, so a small effort moves a large load.').stripped).toBe(false)
+  })
+})

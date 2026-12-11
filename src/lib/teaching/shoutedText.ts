@@ -1,0 +1,62 @@
+/**
+ * AN ALL-CAPS RULE LINE IS NOT SERVED AS SHOUTING (2026-12-11, live batch 26, math.fnal.fourier-transform).
+ *
+ * Some authored explanations open a paragraph with a rule written in capitals — "THE L² FOURIER TRANSFORM REQUIRES EXTENSION BY DENSITY — NEVER THE SAME DIRECT
+ * INTEGRAL FORMULA …:" — and the memory-serve path hands them to the learner verbatim. It reads as an instruction to a model, not as teaching. This is PRESENTATION only
+ * (the asset text is untouched): a run of at least MIN_WORDS consecutive all-capital words is put into sentence case. Words that are capitalised elsewhere in the same text
+ * (names such as Fourier or Plancherel), tokens with digits or superscripts (L², T(f)) and 2-3 letter acronyms (ODE, PDE, DNA) and a few longer ones (NASA, LASER) keep their capitals.
+ */
+export const SHOUT_MIN_WORDS = 5
+
+const SHORT_ENGLISH = new Set(('A AN AND ARE AS AT BE BUT BY CAN DO FOR HAS HAVE HOW IF IN IS IT ITS NO NOR NOT OF ON ONE ONLY OR OUT OWN SO THAN THAT THE THEN THEY THIS TO TWO WAS WHAT WHEN WHO WHY WILL ' +
+  'WITH YET YOU ALL ANY BOTH EACH EVEN FROM INTO JUST LIKE MORE MOST MUCH MUST OVER SAME SOME SUCH THEM THEIR WHICH WHILE YOUR NEVER ALSO').split(' '))
+
+/** Four-letter acronyms worth keeping (three letters or fewer are kept automatically unless they are common English words). */
+const ACRONYM4 = new Set(['NASA', 'IUPAC', 'CERN', 'LIGO', 'SONAR', 'LASER', 'RADAR', 'NMR', 'MRI'])
+const WORD_RE = /^(["“(]*)([A-Z][A-Z'’-]*)([.,;:!?)"”]*)$/
+const KEEP_RE = /[0-9²¹³⁰⁴-⁹₀-₉=()\\/]/
+
+function isShoutWord(tok: string): boolean {
+  if (tok === '—' || tok === '–' || tok === '-') return true
+  if (KEEP_RE.test(tok) && /[A-Z]/.test(tok) && !/[a-z]/.test(tok)) return true // L², T(F): part of a run, kept as written
+  const m = WORD_RE.exec(tok)
+  return m !== null && m[2].length >= 2 || /^[AI]$/.test(tok.replace(/[^A-Z]/g, '')) && /^[A-Z]/.test(tok)
+}
+
+export function softenShoutedHeadings(text: string): string {
+  if (typeof text !== 'string' || text.length < 40) return text
+  const names = new Set<string>()
+  for (const m of text.matchAll(/\b[A-Z][a-z]{3,}\b/g)) names.add(m[0].toLowerCase())
+  return text.split(/(\n+)/).map((chunk) => {
+    if (/^\n+$/.test(chunk)) return chunk
+    const toks = chunk.split(/(\s+)/)
+    const out = [...toks]
+    let i = 0
+    while (i < toks.length) {
+      if (/^\s*$/.test(toks[i]) || !isShoutWord(toks[i])) { i++; continue }
+      let j = i, words = 0, last = i
+      while (j < toks.length && (/^\s+$/.test(toks[j]) || isShoutWord(toks[j]))) { if (!/^\s+$/.test(toks[j])) { words++; last = j } j++ }
+      if (words >= SHOUT_MIN_WORDS) {
+        let first = true
+        for (let k = i; k <= last; k++) {
+          const tok = toks[k]
+          if (/^\s+$/.test(tok) || tok === '—' || tok === '–' || tok === '-') continue
+          if (KEEP_RE.test(tok)) { first = false; continue }
+          const m = WORD_RE.exec(tok)
+          if (!m) continue
+          const [, pre, word, post] = m
+          const lower = word.toLowerCase()
+          let w: string
+          if (names.has(lower)) w = lower[0].toUpperCase() + lower.slice(1)
+          else if ((word.length <= 3 && !SHORT_ENGLISH.has(word) && word.length >= 2) || ACRONYM4.has(word)) w = word   // an acronym
+          else w = lower
+          if (first) w = w[0].toUpperCase() + w.slice(1)
+          first = false
+          out[k] = pre + w + post
+        }
+      }
+      i = last + 1
+    }
+    return out.join('')
+  }).join('')
+}

@@ -413,3 +413,11 @@ Detectors clean (no confirm-back, KG-intro reply, repeats; 4 % over 1,000 chars;
 with the single orphaned sentence "Each step let the unwanted units cancel, leaving only metres per second—the correct SI unit for speed." (llmCallCount 1: the repeat guard had dropped the repeated paragraphs and
 left a tail). Fix: a remainder under 30 words after the repeat-guard drop gets one teaching regeneration (`[teaching-regen] why=repeat-guard-remainder`). Not defects: a bare authored question stem with no card
 (physics T20, `confidence_failed`, a text-answer probe); biology cycling between assembly analogies (jigsaw ×3) once the scripted learner never advances.
+
+### Five-batch loop, batch 1 (2026-12-11, production at 3d3e5d78; user: "run 5 batches and fix all defects then stop")
+bio cytoskeleton, chem electron affinity, eng professional communication, math Fourier transform, phys simple machines; 8 % of replies over 1,000 characters (median 591), mastery 0/5.
+Found by reading all five transcripts: (1) biology "So I'm hearing that the previous explanation clicked for you … does that sound right?" (c1) — "I'm hearing/gathering/understanding" added as a frame;
+(2) physics "I'm glad the lever example clicked for you." as the whole reply (c1) — a lone "I'm glad …" sentence is a stub and is regenerated; (3) math T3 served an authored explanation verbatim whose rule lines
+are in ALL CAPS ("THE L² FOURIER TRANSFORM REQUIRES … NEVER THE SAME DIRECT INTEGRAL FORMULA …", 550 such headings across 149 asset files) — `shoutedText.ts` puts runs of 5+ capital words into sentence case at the
+final stage (names capitalised elsewhere in the text, acronyms and symbols kept; presentation only, the assets are untouched). Noted, not fixed: physics T14 says friction makes "the effort travel farther
+than the ideal distance" (loosely wrong: the effort force rises, VR is geometric) — authored-content/model accuracy, no generic fix.

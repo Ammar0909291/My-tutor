@@ -387,7 +387,7 @@ const flatApos = (s: string) => s.replace(/[’ʼ]/g, "'")
 // More tutor paraphrase openers ("So I take it that …", "It seems …", "If I understand correctly …"; live batch 13, biology, "So I take it that the earlier
 // explanation clicked for you—have I got that right?" reached a learner whole) and the first-person check requests, which are only ever the tutor
 // checking ITSELF against the learner ("have I got that right?") and so need no paraphrase frame — an authored quiz stem never says them.
-const FRAME_EXTRA_RE = /^(?:so\s+)?(?:i\s+(?:take|gather)\s+it\b|i\s+(?:understand|hear)\s+(?:that\s+)?you\b|if\s+i\s+(?:understand|hear)\b|it\s+(?:seems|looks|appears)\b)/i
+const FRAME_EXTRA_RE = /^(?:so\s+)?(?:i(?:'m|\s+am)\s+(?:hearing|gathering|understanding|getting)\b|i\s+(?:take|gather)\s+it\b|i\s+(?:understand|hear)\s+(?:that\s+)?you\b|if\s+i\s+(?:understand|hear)\b|it\s+(?:seems|looks|appears)\b)/i
 const FIRST_PERSON_CHECK_RE = /\b(?:have\s+i\s+(?:got|understood|gotten)\b|did\s+i\s+(?:get|understand)\b|am\s+i\s+(?:right|correct)\b|do\s+i\s+have\s+(?:that|it|this)\s+right\b)/i
 const isFrame = (s: string) => FRAME_START_RE.test(s) || FRAME_EXTRA_RE.test(s)
 /** A framed paraphrase that ends in a tag question ("…, correct?", "… — right?"). */
@@ -431,6 +431,8 @@ export function stripConfirmBack(text: string): { text: string; stripped: boolea
     if (sentences.length > 1 && /^so\s+(?:you\s+(?:understood|understand|followed|got|have)|i\s+take\s+it)\b/i.test(flatApos(sentences[0].trim())) && !drop[0]) drop[0] = true
     // The same restatement as the WHOLE reply is a stub: nothing is taught, so the caller regenerates ("So I take it …" and "So you understand/understood/followed/got …"; since an emptied reply is regenerated rather than replaced by the KG intro line, a lone progress report is a stub).
     if (sentences.length === 1 && /^so\s+(?:i\s+take\s+it|you\s+(?:understood|understand|followed|got))\b/i.test(flatApos(sentences[0].trim())) && !drop[0]) drop[0] = true
+    // "I'm glad the lever example clicked for you." as the whole reply: acknowledgement, nothing taught (live batch 26, physics) — the caller regenerates.
+    if (sentences.length === 1 && /^(?:great[,!]?\s+)?(?:i(?:'m|\s+am)\s+glad|glad\s+(?:to\s+hear|that))\b/i.test(flatApos(sentences[0].trim())) && !drop[0]) drop[0] = true
     if (!drop.some(Boolean)) return para
     stripped = true
     return sentences.filter((_, i) => !drop[i]).join(' ').trim()
