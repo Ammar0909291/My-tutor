@@ -399,3 +399,11 @@ teaching regeneration and for the repeat guard (English repeated 4 times). Verif
 Batch 20 clean: 1 % of replies over 1,000 characters, no confirm-back, no KG intro reply, one repeat; chemistry reached verified mastery; `[teaching-regen]` logs show the clean-prompt attempt succeeding
 (`repeat-example` attempt 3 ok, `blank-fallback` ok, `kg-intro-final` ok on attempt 2). Batch 21: 4 % over 1,000, no KG intro reply, repeats 3 (math, bio, physics — all single), one confirm-back
 left: "Please let me know if that matches what you understand." (physics T15, llmCallCount 5) — the let-me-know shape knew "what you meant/mean/were thinking" but not "what you understand/think"; added.
+
+### Loop stop (2026-12-11, production at e217a953)
+Batches 22 and 23 (two consecutive, five random concepts each, test6): no confirm-backs, no KG-intro replies, no degraded replies, reworded repeats 0-1 per batch, 4-6 % of replies over 1,000
+characters (median ~500-540; was 15-40 % before the length rule), figures served for 9 of 10 concepts (math algebraic simplification has none). Mastery stays 0/5 in these runs because the harness
+answers cards with scripted, partly wrong options (chemistry reached verified mastery in batches 13, 17, 20). The stop condition of the CLAUDE.md "Live-QA loop" rule is met.
+Still needing an owner decision (not code-fixable here): a G2 target for reply length and question frequency; pacing when a learner says "continue" without answering (the tutor re-introduces the same next
+idea); figures for the few concepts without one (math algebraic simplification). Useful diagnostics for a later session: `[teaching-regen]`, `[repeat-example]`, `[kg-intro-final]`, `[confirm-back-final]`
+log tags (Vercel Hobby keeps one hour — read them right after a batch).
