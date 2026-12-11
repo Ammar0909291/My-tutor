@@ -61,3 +61,18 @@ describe('an orphaned tail left by the repeat guard is regenerated (live batch 2
     expect(route).toMatch(/orphan\.body\.split\(\/\\s\+\/\)\.filter\(Boolean\)\.length < 30/)
   })
 })
+
+describe('a stub is never the last word (five-batch loop, batch 2)', () => {
+  it('the last stage regenerates a reply of under 12 words, the KG intro line or an echo of the KG description, except on graded turns, questions and cards', () => {
+    const route = readFileSync('src/app/api/learn/chat/route.ts', 'utf8')
+    const at = route.indexOf("regenerateTeaching('stub-final')")
+    expect(at).toBeGreaterThan(0)
+    const block = route.slice(at - 2200, at + 400)
+    expect(block).toContain('!servedMcq')
+    expect(block).toContain('!mcqGradeHoisted')
+    expect(block).toMatch(/stubWords < 12 \|\| isIntro \|\| echoesDescription/)
+    // it runs after the blank-reply net and the repeated-fallback net, i.e. last
+    expect(at).toBeGreaterThan(route.indexOf("'[fallback-repeat] '"))
+    expect(at).toBeGreaterThan(route.indexOf("'[empty-reply-net] '"))
+  })
+})

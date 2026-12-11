@@ -244,7 +244,7 @@ describe('10. a question is not a dropped observation — no restate-and-confirm
   const run = async (turns: string[]) => {
     const res = await driveTurns(h, POST, [
       { learnerSays: 'ok, continue', modelReplies: TAUGHT },
-      ...turns.map((m) => ({ learnerSays: m, modelReplies: 'Reply without a tag.' })),
+      ...turns.map((m) => ({ learnerSays: m, modelReplies: 'Reply without a tag. This reply is long enough to count as a real answer, not a stub.' })),
     ], PHYS)
     const last = res[res.length - 1]
     expect(prompted(last)).toBe(true)

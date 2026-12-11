@@ -421,3 +421,10 @@ Found by reading all five transcripts: (1) biology "So I'm hearing that the prev
 are in ALL CAPS ("THE L² FOURIER TRANSFORM REQUIRES … NEVER THE SAME DIRECT INTEGRAL FORMULA …", 550 such headings across 149 asset files) — `shoutedText.ts` puts runs of 5+ capital words into sentence case at the
 final stage (names capitalised elsewhere in the text, acronyms and symbols kept; presentation only, the assets are untouched). Noted, not fixed: physics T14 says friction makes "the effort travel farther
 than the ideal distance" (loosely wrong: the effort force rises, VR is geometric) — authored-content/model accuracy, no generic fix.
+
+### Five-batch loop, batch 2 (2026-12-11, production at 196e8a86)
+english active listening, chem amino acids, phys conductors, math cyclic group, bio neurodegenerative disease; 6 % over 1,000 chars (median 527). Three stubs still reached a learner, with `llmCallCount` 5-8, i.e. after several
+repairs: bio T10 "I'm glad the picture of amyloid-beta plaques … is clicking for you." (the strip removes this offline, so a later stage put it back or the repairs returned it), bio T13 the KG intro line after 8 calls, english T15
+"Attending fully to a speaker, including verbal and nonverbal signals of engagement and understanding." (the KG description echoed). The runtime logs show most regenerations succeed (attempt 1 comes back as a confirm-back the
+strip empties, attempts 2-3 are ok) but some paths still end on a stub. Rather than chase each stage: a LAST stage after the blank-reply and fallback-repeat nets (`[stub-final]`) regenerates once any reply of under 12 words,
+equal to the KG intro line, or echoing the KG description (not on graded turns, questions, cards, or when the learner asked a question).

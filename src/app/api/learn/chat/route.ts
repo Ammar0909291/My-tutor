@@ -14131,6 +14131,33 @@ CRITICAL: The [ASSESSMENT_RESULT ...] tag appears ONCE, at the very end, never m
         } catch { /* non-fatal — a repair must never break a turn */ }
       }
 
+      // ── A STUB IS NEVER THE LAST WORD (2026-12-11, five-batch loop, batches 1-2) ──────────────────────────────────────────────
+      // Whatever stage produced it, a reply that is only a few words ("I'm glad the lever example clicked for you."), the concept's KG intro line, or the KG description
+      // echoed back ("Attending fully to a speaker, including …") teaches nothing on a "continue" turn. Last stage before the response: one teaching regeneration. Not on a
+      // graded turn, a question, a turn with a card, or when the learner asked a question themselves.
+      if (!servedMcq && !serveLessonComplete && !mcqGradeHoisted && !String(message ?? '').includes('?')) {
+        try {
+          const { splitVisualPointer: splitStub } = await import('@/lib/teaching/visual/visualAcknowledgement')
+          const stubParts = splitStub(cleanText)
+          const stubBody = stubParts.body.trim()
+          const stubWords = stubBody.split(/\s+/).filter(Boolean).length
+          const graded = /^(?:not quite|that(?:'|’)s right|correct|yes[,.! ]|exactly|well done|good (?:try|thinking))/i.test(stubBody)
+          if (stubBody && !/\?\s*$/.test(stubBody) && !graded) {
+            const { getKGNode: kgStub } = await import('@/lib/curriculum/knowledgeGraph')
+            const { conceptFallbackText: introStub } = await import('@/lib/teaching/conceptFallback')
+            const nodeStub = resolvedConceptId ? kgStub(resolvedConceptId) : null
+            const norm = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
+            const isIntro = Boolean(nodeStub?.title && nodeStub.description && stubBody === introStub(nodeStub.title, nodeStub.description).trim())
+            const echoesDescription = Boolean(nodeStub?.description && stubWords < 45 && norm(stubBody).includes(norm(nodeStub.description).slice(0, 60)))
+            if (stubWords < 12 || isIntro || echoesDescription) {
+              const regenStub = await regenerateTeaching('stub-final')
+              console.log('[stub-final] ' + JSON.stringify({ conceptId: resolvedConceptId ?? null, words: stubWords, isIntro, echoesDescription, repaired: regenStub !== null }))
+              if (regenStub) cleanText = stubParts.pointer ? `${regenStub}\n\n${stubParts.pointer}` : regenStub
+            }
+          }
+        } catch { /* non-fatal — a repair must never break a turn */ }
+      }
+
       // ── THE TEACHING FLOOR (MATH-004/005/016/020/022/023/027) ───────────
       // After every repair: the learner asked for help (or said they do not
       // know, or asked "why?"), no card is on screen, and what is left is a
