@@ -394,3 +394,8 @@ a second attempt grounded on the concept's KG description ("three plain sentence
 "short" with words 0 — a confirm-back the strip emptied ("Let me know if I've captured your meaning correctly.", "I'm glad it's clicking.") — i.e. under the full tutor prompt the turn's own directive outranks
 the repair appendix. Fix: `cleanRegenerate` (route) re-asks on a SMALL clean prompt (concept + the tutor's previous message + the learner's one-liner + one task) as the third and last attempt, for the
 teaching regeneration and for the repeat guard (English repeated 4 times). Verify with `[teaching-regen]` attempt 3 lines in the next batch's logs.
+
+### Loop batches 20-21 (2026-12-11, production at ce6a6205)
+Batch 20 clean: 1 % of replies over 1,000 characters, no confirm-back, no KG intro reply, one repeat; chemistry reached verified mastery; `[teaching-regen]` logs show the clean-prompt attempt succeeding
+(`repeat-example` attempt 3 ok, `blank-fallback` ok, `kg-intro-final` ok on attempt 2). Batch 21: 4 % over 1,000, no KG intro reply, repeats 3 (math, bio, physics — all single), one confirm-back
+left: "Please let me know if that matches what you understand." (physics T15, llmCallCount 5) — the let-me-know shape knew "what you meant/mean/were thinking" but not "what you understand/think"; added.

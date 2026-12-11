@@ -132,3 +132,15 @@ describe('stripConfirmBack: ready-checks and "understand that correctly?" (live 
     expect(stripConfirmBack(s).stripped).toBe(false)
   })
 })
+
+describe('stripConfirmBack: "let me know if that matches what you understand" (live loop batch 21)', () => {
+  it.each([
+    'Please let me know if that matches what you understand.',
+    'Let me know if that matches what you think.',
+  ])('removes %s entirely', (s) => {
+    expect(stripConfirmBack(s)).toEqual({ text: '', stripped: true })
+  })
+  it('keeps the teaching before it', () => {
+    expect(stripConfirmBack('Field strength is force per unit charge. Please let me know if that matches what you understand.').text).toBe('Field strength is force per unit charge.')
+  })
+})
