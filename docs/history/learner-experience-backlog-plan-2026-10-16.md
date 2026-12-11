@@ -436,3 +436,10 @@ Batch 4 (chem coordination isomerism, phys particle classification, bio learning
 (1) English T11 opened "You have seen this question before in this lesson — here it is once more. Not quite — the answer is: …": the re-ask introduction was put BEFORE the verdict on the learner's last answer, so it read as
 if the verdict were about the re-asked card — `labelReaskedCard` now appends the introduction after a leading verdict; (2) biology T16 began with a dangling "** " — `stripStrayBold` (odd count of `**`, leading/trailing
 only) at the final stage. Not fixed: a model-invented example (a sea turtle "imprinting on an artificial light") — model content, no generic check.
+
+### Five-batch loop, batch 5 and stop (2026-12-11, production at b2854ba6)
+bio coevolution, eng language families, math derangements, chem atmosphere, phys electric field: detectors clean, 3 % over 1,000 chars (median 559), no confirm-backs, no intro-line replies, repeats 0-1 per subject.
+Reading found two more presentation/stub defects: (1) math T10 served an authored explanation with capitalised connectors in ordinary sentences ("D(n) IS derived BY applying inclusion-exclusion TO …") —
+`softenCapitalisedConnectors` (closed list of function words, never AND/OR/NOT, never next to a real caps run); (2) chemistry T12 answered "please continue" with the single announcement "Now let's look at why the temperature
+behaves differently in the stratosphere." — the last-stage stub net now also catches an announcement-only reply (`announcesOnly`). Five batches done as requested; remaining items for the owner are unchanged (G2 length /
+question targets, "continue" pacing, concepts without a figure).

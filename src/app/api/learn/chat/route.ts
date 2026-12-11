@@ -13819,8 +13819,8 @@ CRITICAL: The [ASSESSMENT_RESULT ...] tag appears ONCE, at the very end, never m
 
       // An all-caps rule line from an authored explanation reads as shouting (math.fnal.fourier-transform, live batch 26): sentence case, presentation only. See shoutedText.ts.
       try {
-        const { softenShoutedHeadings, stripStrayBold } = await import('@/lib/teaching/shoutedText')
-        cleanText = stripStrayBold(softenShoutedHeadings(cleanText))
+        const { softenShoutedHeadings, stripStrayBold, softenCapitalisedConnectors } = await import('@/lib/teaching/shoutedText')
+        cleanText = softenCapitalisedConnectors(stripStrayBold(softenShoutedHeadings(cleanText)))
       } catch { /* presentation only */ }
 
       // AN UNMET PICTURE REQUEST IS SAID OUT LOUD (acknowledgeUnavailablePicture).
@@ -14149,9 +14149,11 @@ CRITICAL: The [ASSESSMENT_RESULT ...] tag appears ONCE, at the very end, never m
             const norm = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()
             const isIntro = Boolean(nodeStub?.title && nodeStub.description && stubBody === introStub(nodeStub.title, nodeStub.description).trim())
             const echoesDescription = Boolean(nodeStub?.description && stubWords < 45 && norm(stubBody).includes(norm(nodeStub.description).slice(0, 60)))
-            if (stubWords < 12 || isIntro || echoesDescription) {
+            // "Now let's look at why the temperature behaves differently in the stratosphere." as the WHOLE reply announces a lesson step and teaches nothing (live batch 5, chemistry).
+            const announcesOnly = stubWords < 24 && !/[.!?]\s+\S/.test(stubBody) && /^(?:(?:now|next|okay|ok|great|alright)[,!]?\s+)?(?:let(?:'|’)s|we(?:'ll|\s+will)|i(?:'ll|\s+will))\s+(?:look|move|turn|see|explore|go|start|begin|continue|talk|focus)\b/i.test(stubBody)
+            if (stubWords < 12 || isIntro || echoesDescription || announcesOnly) {
               const regenStub = await regenerateTeaching('stub-final')
-              console.log('[stub-final] ' + JSON.stringify({ conceptId: resolvedConceptId ?? null, words: stubWords, isIntro, echoesDescription, repaired: regenStub !== null }))
+              console.log('[stub-final] ' + JSON.stringify({ conceptId: resolvedConceptId ?? null, words: stubWords, isIntro, echoesDescription, announcesOnly, repaired: regenStub !== null }))
               if (regenStub) cleanText = stubParts.pointer ? `${regenStub}\n\n${stubParts.pointer}` : regenStub
             }
           }

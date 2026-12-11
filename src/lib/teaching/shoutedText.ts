@@ -73,3 +73,25 @@ export function stripStrayBold(text: string): string {
   else if (/\s\*\*\s*$/.test(t)) t = t.replace(/\s*\*\*\s*$/, '')
   return t
 }
+
+/**
+ * ISOLATED CAPITALISED FUNCTION WORDS (live, five-batch loop batch 5, math.disc.derangements): an authored explanation read "D(n) IS derived BY applying inclusion-exclusion
+ * TO "NO position IS fixed," With exactly C(n,k) terms AT each intersection level". Connectors written in capitals inside an otherwise ordinary sentence are put back to lower
+ * case. Only a closed list of plain function words, only when the sentence has at least three lower-case words, and never the logical operators AND / OR / NOT / XOR / IF / THEN.
+ */
+const EMPHASIS_FUNCTION_WORDS = new Set(['IS', 'ARE', 'WAS', 'WERE', 'BE', 'BY', 'TO', 'AT', 'OF', 'ON', 'IN', 'AS', 'FOR', 'WITH', 'FROM', 'INTO', 'THE', 'THAT', 'THIS', 'EACH', 'ONLY'])
+export function softenCapitalisedConnectors(text: string): string {
+  if (typeof text !== 'string' || text.length < 20) return text
+  return text.replace(/[^.!?\n]+/g, (sentence) => {
+    const words = sentence.match(/\b[A-Za-z][A-Za-z'’-]*\b/g) ?? []
+    if (words.filter((w) => /^[a-z]/.test(w)).length < 3) return sentence
+    return sentence.replace(/\b[A-Z]{2,5}\b/g, (w, offset: number) => {
+      if (!EMPHASIS_FUNCTION_WORDS.has(w)) return w
+      // keep it when it sits next to another all-capital word (a heading or an acronym run)
+      const before = sentence.slice(0, offset).match(/([A-Za-z]+)\W*$/)?.[1] ?? ''
+      const after = sentence.slice(offset + w.length).match(/^\W*([A-Za-z]+)/)?.[1] ?? ''
+      if ((before.length > 2 && before === before.toUpperCase() && !EMPHASIS_FUNCTION_WORDS.has(before)) || (after.length > 2 && after === after.toUpperCase() && !EMPHASIS_FUNCTION_WORDS.has(after))) return w
+      return w.toLowerCase()
+    })
+  })
+}

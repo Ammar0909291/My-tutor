@@ -70,7 +70,7 @@ describe('a stub is never the last word (five-batch loop, batch 2)', () => {
     const block = route.slice(at - 2200, at + 400)
     expect(block).toContain('!servedMcq')
     expect(block).toContain('!mcqGradeHoisted')
-    expect(block).toMatch(/stubWords < 12 \|\| isIntro \|\| echoesDescription/)
+    expect(block).toMatch(/stubWords < 12 \|\| isIntro \|\| echoesDescription \|\| announcesOnly/)
     // it runs after the blank-reply net and the repeated-fallback net, i.e. last
     expect(at).toBeGreaterThan(route.indexOf("'[fallback-repeat] '"))
     expect(at).toBeGreaterThan(route.indexOf("'[empty-reply-net] '"))

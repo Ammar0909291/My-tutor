@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { softenShoutedHeadings, stripStrayBold } from '@/lib/teaching/shoutedText'
+import { softenShoutedHeadings, stripStrayBold, softenCapitalisedConnectors } from '@/lib/teaching/shoutedText'
 
 const SAMPLE = 'THE L² FOURIER TRANSFORM REQUIRES EXTENSION BY DENSITY — NEVER THE SAME DIRECT INTEGRAL FORMULA AS THE CLASSICAL L¹ TRANSFORM: the function sin(t)/t is in L²(R). The Fourier transform preserves the norm.'
 
@@ -29,5 +29,17 @@ describe('stripStrayBold', () => {
     expect(stripStrayBold('The bell is the **conditioned stimulus.')).toBe('The bell is the **conditioned stimulus.')
     expect(stripStrayBold('Finish the sentence **')).toBe('Finish the sentence')
     expect(stripStrayBold('The **bell** is neutral. **Food** is unconditioned.')).toBe('The **bell** is neutral. **Food** is unconditioned.')
+  })
+})
+
+describe('softenCapitalisedConnectors', () => {
+  it('puts capitalised connectors back to lower case inside an ordinary sentence', () => {
+    expect(softenCapitalisedConnectors('D(n) IS derived BY applying inclusion-exclusion TO "NO position IS fixed," with exactly C(n,k) terms AT each level.'))
+      .toBe('D(n) is derived by applying inclusion-exclusion to "NO position is fixed," with exactly C(n,k) terms at each level.')
+  })
+  it('leaves logic operators, acronyms and ordinary sentences alone', () => {
+    for (const s of ['The statement p AND q is true only when both parts are true in the table.', 'Use the DNA of the cell to find the PCR primer for the gene at hand.', 'The rate is measured in metres per second for each trial in the lab.']) {
+      expect(softenCapitalisedConnectors(s)).toBe(s)
+    }
   })
 })
