@@ -10835,7 +10835,7 @@ CRITICAL: The [ASSESSMENT_RESULT ...] tag appears ONCE, at the very end, never m
         source: string,
         // `override`: a caller that has already judged the reply a non-answer supplies its own instruction and its own acceptance test
         // (the no-picture repair); the call site, the routing arguments and the failure handling stay this function's.
-        override?: { appendix: string; accept: (retry: string) => string | null },
+        override?: { appendix: string; accept: (retry: string) => string | null; /** a small clean prompt: replaces the whole history and system prompt (cleanRegenerate) */ messages?: Array<{ role: 'user' | 'assistant'; content: string }>; system?: string },
       ): Promise<string | null> => {
         const { needsRepair, buildConfirmBackRepairAppendix, mergeRepair, dropQuestionSentences } = await import('@/lib/teaching/confirmBackRepair')
         // An appended figure pointer is not a reply: judge the stub without it
@@ -10856,8 +10856,8 @@ CRITICAL: The [ASSESSMENT_RESULT ...] tag appears ONCE, at the very end, never m
           })
           llmCallCount++ // instrumentation only (stub repair)
           const routed = await routeAI(
-            [...historyMessages, { role: 'user', content: message }],
-            systemPrompt + (override ? override.appendix : appendix) + resolvedOutputLanguageBlock,
+            override?.messages ?? [...historyMessages, { role: 'user', content: message }],
+            override?.system ?? (systemPrompt + (override ? override.appendix : appendix) + resolvedOutputLanguageBlock),
             country, 2048, teachingLang,
             { userId, subject: learnSession.subject.slug },
             groqModelOverride,
@@ -10907,6 +10907,30 @@ CRITICAL: The [ASSESSMENT_RESULT ...] tag appears ONCE, at the very end, never m
       // Two late fallbacks replace an emptied reply with the concept's intro sentence ("In this lesson on X we will look at …"), which teaches nothing
       // on a "what is next" turn. Before using it, one regeneration that is told to teach the next idea and not to ask. Null when none is usable;
       // the callers' fallbacks then apply unchanged.
+      // A regeneration on a SMALL clean prompt (live loop batch 19): under the full tutor prompt the turn's own directive outranked the repair appendix and the retry came
+      // back as a confirm-back the strip emptied. `task` is the whole user message; `finish` may veto a usable text (null) — it sees the text after the question sentences are dropped.
+      const cleanRegenerate = async (why: string, attemptNo: number, task: string, finish: (t: string) => string | null): Promise<string | null> => {
+        if (serveLessonComplete) return null
+        const { stripAttemptTag: stripAttemptTagCr } = await import('@/lib/teaching/attemptVectorSignal')
+        const { stripConfirmBack: stripCbCr } = await import('@/lib/teaching/attributionGuard')
+        const { dropQuestionSentences: dropQsCr } = await import('@/lib/teaching/confirmBackRepair')
+        // Goes through repairStubReply (the one provider call site the stub repairs share), with its history and system prompt replaced.
+        return repairStubReply('', why, {
+          appendix: '',
+          messages: [{ role: 'user', content: task }],
+          system: 'You are a warm, precise tutor writing one short teaching reply. Use only what the lesson concept covers.' + resolvedOutputLanguageBlock,
+          accept: (retry) => {
+            let t = stripCbCr(stripAttemptTagCr(retry).replace(/<!--[\s\S]*?-->/g, '')).text.trim()
+            if (/\?/.test(t)) t = dropQsCr(t).trim()
+            const words = t.split(/\s+/).filter(Boolean).length
+            const reason = words < 12 ? 'short' : /\?/.test(t) ? 'question' : /:\s*$/.test(t) ? 'colon' : 'ok'
+            const finished = reason === 'ok' ? finish(t) : null
+            console.log('[teaching-regen] ' + JSON.stringify({ why, attempt: attemptNo, reason: finished === null && reason === 'ok' ? 'vetoed' : reason, rawChars: retry.length, words, head: t.slice(0, 90) }))
+            return finished
+          },
+        })
+      }
+
       const regenerateTeaching = async (why: string): Promise<string | null> => {
         const { stripAttemptTag: stripAttemptTagRt } = await import('@/lib/teaching/attemptVectorSignal')
         const { stripConfirmBack: stripCbRt } = await import('@/lib/teaching/attributionGuard')
@@ -10914,8 +10938,10 @@ CRITICAL: The [ASSESSMENT_RESULT ...] tag appears ONCE, at the very end, never m
         // Live loop batch 14: after an open question ("Why must the fuse be in the live wire?") the learner said "please continue"; every regeneration
         // asked another question or restated them and the KG intro line was served. The unanswered question is named so the retry ANSWERS it.
         let ownQuestion = ''
+        let lastTutorText = ''
         try {
           const lastTutor = historyScope.messages.find((m) => m.role !== MessageRole.USER)
+          lastTutorText = String(lastTutor?.content ?? '').slice(0, 900)
           const qs = String(lastTutor?.content ?? '').replace(/\*\*/g, '').split(/(?<=[.!?])\s+/).filter((x) => /\?\s*$/.test(x.trim()))
           ownQuestion = (qs[qs.length - 1] ?? '').trim().slice(0, 240)
         } catch { /* no hint */ }
@@ -10941,7 +10967,18 @@ CRITICAL: The [ASSESSMENT_RESULT ...] tag appears ONCE, at the very end, never m
             return reason === 'ok' ? t : null
           },
         })
-        return (await attempt(1)) ?? (await attempt(2))
+        // Live loop batch 19 ([teaching-regen] logs): attempts under the full tutor prompt kept coming back as a confirm-back that the strip emptied
+        // ("Let me know if I've captured your meaning correctly.", "I'm glad it's clicking."), because the turn's own directive outranks the appendix.
+        // The last attempt therefore runs on a SMALL clean prompt: the concept, the tutor's previous message and the learner's one-line reply.
+        const attemptClean = async (): Promise<string | null> => {
+          if (!conceptLine) return null
+          return cleanRegenerate(why, 3,
+            `Lesson concept — ${conceptLine}\n\nYour previous message to the learner:\n"""${lastTutorText}"""\n\nThe learner replied only: "${String(message).slice(0, 200)}" (they want to continue).\n\n` +
+            (ownQuestion ? `You had asked: "${ownQuestion}". Answer that yourself first. ` : '') +
+            'Now write your next reply: 2 to 4 plain sentences that teach the NEXT idea of this concept. Teaching only: do not greet, do not say they are right or that it clicked, do not restate what they said, do not ask a question, do not ask them to confirm anything.',
+            (t) => t)
+        }
+        return (await attempt(1)) ?? (await attempt(2)) ?? (await attemptClean())
       }
 
       // ── THE CONFIRM-BACK, WHEREVER IT SITS (2026-09-28) ───────────────────
@@ -11110,7 +11147,17 @@ CRITICAL: The [ASSESSMENT_RESULT ...] tag appears ONCE, at the very end, never m
               },
             })
             // Two attempts, the second stricter, through the same call site.
-            const repairedErg = (await attemptErg(1)) ?? (await attemptErg(2))
+            const attemptErgClean = async (): Promise<string | null> => {
+              if (!ergTitle) return null
+              const { getKGNode: kgErgC } = await import('@/lib/curriculum/knowledgeGraph')
+              const nodeC = resolvedConceptId ? kgErgC(resolvedConceptId) : null
+              return cleanRegenerate('repeat-example', 3,
+                `Lesson concept — ${ergTitle}${nodeC?.description ? `: ${nodeC.description}` : ''}\n\nThe learner has ALREADY been shown these examples, so do not use them, their objects or their numbers: ` +
+                namedErg.map((t, i) => `(${i + 1}) "${t.replace(/\s+/g, ' ').trim().slice(0, 200)}…"`).join(' ') +
+                `\n\nThe learner said: "${String(message).slice(0, 200)}".\n\nWrite ONE new, clearly different worked example (a different object, substance or situation, with different numbers) of this concept in 3 to 5 plain sentences. Teaching only: no greeting, no question, no request to confirm.`,
+                (t) => (erg.findRepeatedTutorMessage(t, priorErg, ergTitle) ? null : t))
+            }
+            const repairedErg = (await attemptErg(1)) ?? (await attemptErg(2)) ?? (await attemptErgClean())
             console.log('[repeat-example] ' + JSON.stringify({ conceptId: resolvedConceptId ?? null, shared: hit.shared, overlap: +hit.overlap.toFixed(2), repaired: repairedErg !== null }))
             if (repairedErg) {
               const ptr = splitErg(cleanText).pointer

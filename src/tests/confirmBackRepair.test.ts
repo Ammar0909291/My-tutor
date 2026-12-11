@@ -68,7 +68,7 @@ describe('the route wiring', () => {
   const route = readFileSync(join(process.cwd(), 'src/app/api/learn/chat/route.ts'), 'utf8')
   it('one shared repair regenerates once and re-strips the retry', () => {
     const i = route.indexOf('const repairStubReply = async')
-    const helper = route.slice(i, i + 3000)
+    const helper = route.slice(i, i + 4200)
     expect(helper).toContain('buildConfirmBackRepairAppendix(')
     expect(helper).toContain('stripConfirmBack(stripAttemptTagRetry(routed.text')   // the retry's internal tags are removed first (2026-10-20)
   })

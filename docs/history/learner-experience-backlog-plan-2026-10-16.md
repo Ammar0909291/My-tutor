@@ -388,3 +388,9 @@ shall we / would you like me to …?" is a ready-check and is removed when it fo
 rejected and the cause is not visible. `regenerateTeaching` now logs every retry (`[teaching-regen]`: why, attempt, reason short|question|colon|ok, words, first 90 chars — tutor text only) and makes
 a second attempt grounded on the concept's KG description ("three plain sentences … no greeting, no 'so you', no question"). READ THOSE LOGS right after the next batch (Vercel Hobby keeps one hour:
 `get_runtime_logs`, query `teaching-regen`) to see why retries fail before changing it again.
+
+### Loop batch 19 (2026-12-10, production at fd0733b1) — what the `[teaching-regen]` logs showed
+7 % of replies over 1,000 characters (median 538); mastery 0/5; no confirm-backs; `kg-intro-final` fired and produced a usable reply ("ok", 58-62 words) in the logs read, but several regenerations came back
+"short" with words 0 — a confirm-back the strip emptied ("Let me know if I've captured your meaning correctly.", "I'm glad it's clicking.") — i.e. under the full tutor prompt the turn's own directive outranks
+the repair appendix. Fix: `cleanRegenerate` (route) re-asks on a SMALL clean prompt (concept + the tutor's previous message + the learner's one-liner + one task) as the third and last attempt, for the
+teaching regeneration and for the repeat guard (English repeated 4 times). Verify with `[teaching-regen]` attempt 3 lines in the next batch's logs.
