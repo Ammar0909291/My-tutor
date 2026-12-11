@@ -382,3 +382,9 @@ Fixes: "does that sound right (to you)?" is a confirm request and "you've spotte
 biology "It sounds like you're saying … Did I understand that correctly?" (llmCallCount 2, not stripped). Fixes: "did I understand that correctly?" is a confirm request; "Are you ready /
 shall we / would you like me to …?" is a ready-check and is removed when it follows a framed progress report or is the whole reply (after real teaching it stays). Physics repeats persist
 (the scripted "continue" never answers, so the model re-introduces the same next idea) — not code-fixable without pacing changes.
+
+### Loop batch 18 (2026-12-10, production at 4e6bc5d7)
+5 % of replies over 1,000 characters (median 560); mastery 0/5; no confirm-backs. The KG intro line was the reply twice (bio T18, chem T19) after FIVE llm calls: every teaching regeneration was
+rejected and the cause is not visible. `regenerateTeaching` now logs every retry (`[teaching-regen]`: why, attempt, reason short|question|colon|ok, words, first 90 chars — tutor text only) and makes
+a second attempt grounded on the concept's KG description ("three plain sentences … no greeting, no 'so you', no question"). READ THOSE LOGS right after the next batch (Vercel Hobby keeps one hour:
+`get_runtime_logs`, query `teaching-regen`) to see why retries fail before changing it again.

@@ -10919,17 +10919,29 @@ CRITICAL: The [ASSESSMENT_RESULT ...] tag appears ONCE, at the very end, never m
           const qs = String(lastTutor?.content ?? '').replace(/\*\*/g, '').split(/(?<=[.!?])\s+/).filter((x) => /\?\s*$/.test(x.trim()))
           ownQuestion = (qs[qs.length - 1] ?? '').trim().slice(0, 240)
         } catch { /* no hint */ }
-        return repairStubReply('', why, {
+        // The concept's own KG description grounds the stricter second attempt (retrieval, not invention).
+        let conceptLine = ''
+        try {
+          const { getKGNode: kgRt } = await import('@/lib/curriculum/knowledgeGraph')
+          const nodeRt = resolvedConceptId ? kgRt(resolvedConceptId) : null
+          if (nodeRt?.title && nodeRt.description) conceptLine = `${nodeRt.title}: ${nodeRt.description}`.slice(0, 500)
+        } catch { /* no grounding line */ }
+        const attempt = (n: 1 | 2) => repairStubReply('', why, {
           appendix: '\n\nOUTPUT REJECTED (server-side check). Your reply held nothing to show the learner (it announced a question that never came, or only restated their words). ' +
             (ownQuestion ? `Your previous message asked "${ownQuestion}" and the learner asked to continue without answering. Answer that question yourself in one or two sentences, then ` : '') +
-            'Teach the NEXT single idea of this lesson in 2 to 4 sentences, using only what this lesson covers. Do NOT ask a question and do NOT announce one.',
+            'Teach the NEXT single idea of this lesson in 2 to 4 sentences, using only what this lesson covers. Do NOT ask a question and do NOT announce one.' +
+            (n === 2 && conceptLine ? ` Your last attempt was still unusable. Write exactly three plain sentences that explain one part of this, in your own words: ${conceptLine}. Start directly with the content (no greeting, no "so you", no question).` : ''),
           accept: (retry) => {
             let t = stripCbRt(stripAttemptTagRt(retry).replace(/<!--[\s\S]*?-->/g, '').replace(/^\s*VISUAL:\s*\S+\s*$/gim, '')).text.trim()
             // A retry that teaches and then asks a question keeps its teaching (live loop batch 16: every retry was discarded for one trailing question).
             if (/\?/.test(t)) t = dropQsRt(t).trim()
-            return t.split(/\s+/).filter(Boolean).length >= 12 && !/\?/.test(t) && !/:\s*$/.test(t) ? t : null
+            const words = t.split(/\s+/).filter(Boolean).length
+            const reason = words < 12 ? 'short' : /\?/.test(t) ? 'question' : /:\s*$/.test(t) ? 'colon' : 'ok'
+            console.log('[teaching-regen] ' + JSON.stringify({ why, attempt: n, reason, rawChars: retry.length, words, head: t.slice(0, 90) }))
+            return reason === 'ok' ? t : null
           },
         })
+        return (await attempt(1)) ?? (await attempt(2))
       }
 
       // ── THE CONFIRM-BACK, WHEREVER IT SITS (2026-09-28) ───────────────────

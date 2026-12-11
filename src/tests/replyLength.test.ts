@@ -34,3 +34,12 @@ describe('the KG intro line is never the whole reply (live loop batch 15)', () =
     expect(route).toMatch(/fin\.body\.trim\(\) === introText\(nodeIntro\.title, nodeIntro\.description\)\.trim\(\)/)
   })
 })
+
+describe('the teaching regeneration makes two attempts and logs why a retry was rejected (live loop batch 18)', () => {
+  const route = readFileSync('src/app/api/learn/chat/route.ts', 'utf8')
+  it('the second attempt is grounded on the concept description and every retry is logged', () => {
+    expect(route).toContain('return (await attempt(1)) ?? (await attempt(2))')
+    expect(route).toContain("'[teaching-regen] '")
+    expect(route).toMatch(/Write exactly three plain sentences that explain one part of this/)
+  })
+})
