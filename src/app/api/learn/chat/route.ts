@@ -11100,6 +11100,16 @@ CRITICAL: The [ASSESSMENT_RESULT ...] tag appears ONCE, at the very end, never m
           if (rep.dropped > 0) {
             let next = rep.text
             next = (await repairStubReply(next, 'repeat-guard')) ?? next
+            // A few words left after the repeated paragraphs went are an orphaned tail, not a reply (live batch 25, physics: "Each step let the unwanted units cancel, leaving only
+            // metres per second—the correct SI unit for speed." as the whole answer to "please continue"): one teaching regeneration replaces it.
+            try {
+              const { splitVisualPointer: splitOrphan } = await import('@/lib/teaching/visual/visualAcknowledgement')
+              const orphan = splitOrphan(next)
+              if (!mcqHoisted && orphan.body.trim() && orphan.body.split(/\s+/).filter(Boolean).length < 30) {
+                const regenOrphan = await regenerateTeaching('repeat-guard-remainder')
+                if (regenOrphan) next = orphan.pointer ? `${regenOrphan}\n\n${orphan.pointer}` : regenOrphan
+              }
+            } catch { /* the remainder stands */ }
             const { splitVisualPointer: splitRg } = await import('@/lib/teaching/visual/visualAcknowledgement')
             const rgPointer = splitRg(next)
             if (!rgPointer.body.trim()) {

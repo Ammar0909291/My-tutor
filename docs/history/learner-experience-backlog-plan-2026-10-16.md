@@ -407,3 +407,9 @@ answers cards with scripted, partly wrong options (chemistry reached verified ma
 Still needing an owner decision (not code-fixable here): a G2 target for reply length and question frequency; pacing when a learner says "continue" without answering (the tutor re-introduces the same next
 idea); figures for the few concepts without one (math algebraic simplification). Useful diagnostics for a later session: `[teaching-regen]`, `[repeat-example]`, `[kg-intro-final]`, `[confirm-back-final]`
 log tags (Vercel Hobby keeps one hour — read them right after a batch).
+
+### Batch 25 (2026-12-11, production at e217a953) — transcripts read in full, not only the detectors
+Detectors clean (no confirm-back, KG-intro reply, repeats; 4 % over 1,000 chars; math cross product reached VERIFIED mastery). Reading the transcripts found one real defect: physics T12 answered "please continue"
+with the single orphaned sentence "Each step let the unwanted units cancel, leaving only metres per second—the correct SI unit for speed." (llmCallCount 1: the repeat guard had dropped the repeated paragraphs and
+left a tail). Fix: a remainder under 30 words after the repeat-guard drop gets one teaching regeneration (`[teaching-regen] why=repeat-guard-remainder`). Not defects: a bare authored question stem with no card
+(physics T20, `confidence_failed`, a text-answer probe); biology cycling between assembly analogies (jigsaw ×3) once the scripted learner never advances.

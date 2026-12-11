@@ -53,3 +53,11 @@ describe('a clean small-prompt regeneration is the last resort (live loop batch 
     expect(route).toMatch(/\(attemptErgClean\(\)\)|\(await attemptErgClean\(\)\)/)
   })
 })
+
+describe('an orphaned tail left by the repeat guard is regenerated (live batch 25)', () => {
+  it('a remainder of under 30 words after dropRepeatedParagraphs gets one teaching regeneration', () => {
+    const route = readFileSync('src/app/api/learn/chat/route.ts', 'utf8')
+    expect(route).toContain("regenerateTeaching('repeat-guard-remainder')")
+    expect(route).toMatch(/orphan\.body\.split\(\/\\s\+\/\)\.filter\(Boolean\)\.length < 30/)
+  })
+})
