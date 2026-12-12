@@ -11105,7 +11105,10 @@ CRITICAL: The [ASSESSMENT_RESULT ...] tag appears ONCE, at the very end, never m
             try {
               const { splitVisualPointer: splitOrphan } = await import('@/lib/teaching/visual/visualAcknowledgement')
               const orphan = splitOrphan(next)
-              if (!mcqHoisted && orphan.body.trim() && orphan.body.split(/\s+/).filter(Boolean).length < 30) {
+              // Also a reply whose head the guard removed and that now OPENS on a dependent word ("Its molecule has a positively-charged head …", "Because it is a bacterium, …", "A vector, on the
+              // other hand, …": three of five lessons on the test1 account, loop batch 7) has lost the sentence that named what it refers to.
+              const dependentOpener = rep.dropped > 0 && /^(?:its|it|this|these|those|that|they|their|because\s+(?:it|they|this)|on\s+the\s+other\s+hand|however|also|then|so|therefore|thus|instead|similarly|meanwhile|in\s+addition|furthermore|moreover|but|and)\b/i.test(orphan.body.trim().replace(/^[*_\s"“]+/, '')) || /^[A-Za-z]+,?\s+on\s+the\s+other\s+hand\b/i.test(orphan.body.trim().replace(/^[*_\s"“]+/, '')) || /^an?\s+\w+,\s+on\s+the\s+other\s+hand\b/i.test(orphan.body.trim())
+              if (!mcqHoisted && orphan.body.trim() && (orphan.body.split(/\s+/).filter(Boolean).length < 30 || dependentOpener)) {
                 const regenOrphan = await regenerateTeaching('repeat-guard-remainder')
                 if (regenOrphan) next = orphan.pointer ? `${regenOrphan}\n\n${orphan.pointer}` : regenOrphan
               }

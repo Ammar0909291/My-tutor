@@ -450,3 +450,10 @@ phys inelastic collisions, math polygon, eng IPA basics, chem ionic bonding, bio
 now says "we will see that" for a description that opens with a preposition/conjunction; (2) math T17 "I'm glad the ideas are clicking for you! Now let's see how you can transfer what you've learned." — a reply made only of acknowledgements
 and announcements: the last-stage stub net's `ackOnly`; (3) chem T15/T16 asked the same bare question twice in a row ("Which compound has the higher melting point, CaO or NaCl …?") — `repeatsOwnQuestion` in the same net regenerates
 a teaching reply that answers it. Not fixed: the figure-self-description answer to an example request (figureReference path) — a separate, rarer path.
+
+### Batch 7 on the test1 account (2026-12-12, production at e92bab47)
+bio pathogenic microbes, chem surfactants, eng text structure, math line segment, phys Newton's second law; 3 % over 1,000 chars (median 492); English reached VERIFIED mastery; detectors: one confirm-back, one repeat.
+Reading found: (1) math T19 "Could you let me know if that's correct?" as the whole reply — the let-me-know shape now allows a leading "could/can/would/will you (please)"; (2) in three of five lessons (chem T12 "Its molecule has a
+positively-charged quaternary-ammonium head …", bio T3 "Because it is a bacterium, …", math T10 "A vector, on the other hand, …") the reply OPENED on a dependent word with its antecedent gone — the repeat guard removes
+the head paragraph; the orphan check in that block now also fires when the remainder opens on a dependent word (`dependentOpener`) and regenerates. Not fixed: two consecutive bare "Why …?" questions on "continue" (chem T16-T17; different
+questions, Socratic by design).

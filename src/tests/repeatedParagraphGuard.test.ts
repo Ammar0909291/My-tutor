@@ -43,6 +43,6 @@ describe('route wiring', () => {
     const at = route.indexOf('dropRepeatedParagraphs(cleanText, priorTutor)')
     expect(at).toBeGreaterThan(0)
     expect(route.slice(at - 600, at)).toContain('historyScope.messages')
-    expect(route.slice(at, at + 2400)).toContain('conceptFallbackText')
+    expect(route.slice(at, at + 4800)).toContain('conceptFallbackText')
   })
 })

@@ -154,3 +154,10 @@ describe('stripConfirmBack: "So I\'m hearing …" and a lone "I\'m glad …" rep
     expect(stripConfirmBack('I’m glad it helped. A lever trades force for distance, so a small effort moves a large load.').stripped).toBe(false)
   })
 })
+
+describe('stripConfirmBack: "Could you let me know if that\'s correct?" (live test1 batch)', () => {
+  it('removes it as a whole reply and after teaching', () => {
+    expect(stripConfirmBack('Could you let me know if that’s correct?')).toEqual({ text: '', stripped: true })
+    expect(stripConfirmBack('A segment has two endpoints. Can you please let me know if that matches your understanding?').text).toBe('A segment has two endpoints.')
+  })
+})

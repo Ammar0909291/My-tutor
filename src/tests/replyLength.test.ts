@@ -84,3 +84,11 @@ describe('the last-stage stub net also catches acknowledgement-only replies and 
     expect(route).toContain('const ackOnly = stubWords < 32')
   })
 })
+
+describe('a reply whose head the repeat guard dropped is regenerated when it opens on a dependent word (live test1 batch)', () => {
+  it('is wired next to the orphan check', () => {
+    const route = readFileSync('src/app/api/learn/chat/route.ts', 'utf8')
+    expect(route).toContain('const dependentOpener = rep.dropped > 0')
+    expect(route).toMatch(/orphan\.body\.split\(\/\\s\+\/\)\.filter\(Boolean\)\.length < 30 \|\| dependentOpener/)
+  })
+})
