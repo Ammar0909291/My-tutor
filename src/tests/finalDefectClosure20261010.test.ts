@@ -117,7 +117,7 @@ describe('Issue A — the no-figure reply', () => {
     const after = ROUTE.slice(gate, ROUTE.indexOf('PHASE 0: TURN DECISION PROVENANCE', gate))
     // the gate's three writes (grounded-to-shown-figure, unsupported-claims-removed, no-figure answer) + withVerdict
     expect((after.match(/cleanText = /g) ?? []).length).toBe(4)
-    expect(after).toMatch(/cleanText = enough \?/)
+    expect(after).toMatch(/cleanText = replacement \?\? fr\.figureEvidenceAnswer/)
     expect(after).toMatch(/cleanText = grounded/)
     expect(after).toMatch(/cleanText = answer/)
     expect(after).toMatch(/cleanText = withVerdict/)

@@ -14147,6 +14147,12 @@ CRITICAL: The [ASSESSMENT_RESULT ...] tag appears ONCE, at the very end, never m
           const graded = /^(?:not quite|that(?:'|’)s right|correct|yes[,.! ]|exactly|well done|good (?:try|thinking))/i.test(stubBody)
           // A bare question that is the previous tutor question again ("Which compound has the higher melting point …?" twice in a row, live batch 6, chemistry) teaches nothing new.
           let repeatsOwnQuestion = false
+          let bareAfterBare = false
+          try {
+            const bq = await import('@/lib/teaching/bareQuestion')
+            const lastTutorBare = String(historyScope.messages.find((m) => m.role !== MessageRole.USER)?.content ?? '')
+            bareAfterBare = bq.isContinueRequest(String(message ?? '')) && bq.isBareQuestionReply(stubBody) && bq.isBareQuestionReply(lastTutorBare)
+          } catch { /* not a repeat */ }
           if (stubBody && /\?\s*$/.test(stubBody) && stubWords < 45 && !graded) {
             try {
               const erq = await import('@/lib/teaching/exampleRepeatGuard')
@@ -14156,7 +14162,7 @@ CRITICAL: The [ASSESSMENT_RESULT ...] tag appears ONCE, at the very end, never m
               repeatsOwnQuestion = prevQs.some((q) => { const sim = erq.similarity(qa, erq.contentTokens(q)); return sim.shared >= 5 && sim.overlap >= 0.7 })
             } catch { /* not a repeat */ }
           }
-          if (stubBody && (repeatsOwnQuestion || (!/\?\s*$/.test(stubBody) && !graded))) {
+          if (stubBody && (repeatsOwnQuestion || bareAfterBare || (!/\?\s*$/.test(stubBody) && !graded))) {
             const { getKGNode: kgStub } = await import('@/lib/curriculum/knowledgeGraph')
             const { conceptFallbackText: introStub } = await import('@/lib/teaching/conceptFallback')
             const nodeStub = resolvedConceptId ? kgStub(resolvedConceptId) : null
@@ -14168,9 +14174,9 @@ CRITICAL: The [ASSESSMENT_RESULT ...] tag appears ONCE, at the very end, never m
             // Every sentence an acknowledgement or an announcement ("I'm glad the ideas are clicking for you! Now let's see how you can transfer what you've learned."), nothing taught.
             const ackSentences = stubBody.split(/(?<=[.!?])\s+/).filter(Boolean)
             const ackOnly = stubWords < 32 && ackSentences.length > 0 && ackSentences.every((sn) => /^(?:(?:great|good|nice|excellent|perfect|wonderful|awesome)\b|i(?:'|’)?m\s+glad|glad\s|that(?:'|’)?s\s+(?:great|good|wonderful)|well\s+done|now,?\s+let(?:'|’)?s|next,?\s+let(?:'|’)?s|let(?:'|’)?s\s+(?:look|move|see|turn|explore|go|start|begin|continue|talk|focus))/i.test(sn.trim()))
-            if (repeatsOwnQuestion || ackOnly || stubWords < 12 || isIntro || echoesDescription || announcesOnly) {
+            if (repeatsOwnQuestion || bareAfterBare || ackOnly || stubWords < 12 || isIntro || echoesDescription || announcesOnly) {
               const regenStub = await regenerateTeaching('stub-final')
-              console.log('[stub-final] ' + JSON.stringify({ conceptId: resolvedConceptId ?? null, words: stubWords, isIntro, echoesDescription, announcesOnly, ackOnly, repeatsOwnQuestion, repaired: regenStub !== null }))
+              console.log('[stub-final] ' + JSON.stringify({ conceptId: resolvedConceptId ?? null, words: stubWords, isIntro, echoesDescription, announcesOnly, ackOnly, repeatsOwnQuestion, bareAfterBare, repaired: regenStub !== null }))
               if (regenStub) cleanText = stubParts.pointer ? `${regenStub}\n\n${stubParts.pointer}` : regenStub
             }
           }
@@ -14409,7 +14415,11 @@ CRITICAL: The [ASSESSMENT_RESULT ...] tag appears ONCE, at the very end, never m
                 // unprompted reply just loses the unsupported sentences.
                 const enough = figureQuestionFinal ? words >= 20 : words >= 8
                 const lead = fr.figureEvidenceAnswer(evidence, null, where, null)
-                cleanText = enough ? (figureQuestionFinal ? `${lead}\n\n${remaining}` : remaining) : fr.figureEvidenceAnswer(evidence, null, where, teachingShown)
+                let replacement: string | null = enough ? (figureQuestionFinal ? `${lead}\n\n${remaining}` : remaining) : null
+                // The learner did not ask about the picture (e.g. "explain with an example") and what is left of the reply is too little: teach again rather than answer with a description of the
+                // figure plus the KG intro line (physics, five-batch loop batch 6).
+                if (replacement === null && !figureQuestionFinal) { try { replacement = await regenerateTeaching('figure-claims-removed') } catch { /* the figure answer stands */ } }
+                cleanText = replacement ?? fr.figureEvidenceAnswer(evidence, null, where, teachingShown)
                 console.warn('[figure-evidence] ' + JSON.stringify({
                   event: 'unsupported-figure-claims-removed', conceptId: resolvedConceptId ?? null, provider,
                   source: visualFired ? 'this-response' : 'rendered-log', evidenceLabels: evidence.text.length,

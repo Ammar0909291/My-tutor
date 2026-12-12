@@ -457,3 +457,10 @@ Reading found: (1) math T19 "Could you let me know if that's correct?" as the wh
 positively-charged quaternary-ammonium head …", bio T3 "Because it is a bacterium, …", math T10 "A vector, on the other hand, …") the reply OPENED on a dependent word with its antecedent gone — the repeat guard removes
 the head paragraph; the orphan check in that block now also fires when the remainder opens on a dependent word (`dependentOpener`) and regenerates. Not fixed: two consecutive bare "Why …?" questions on "continue" (chem T16-T17; different
 questions, Socratic by design).
+
+### "Fix all unfixed defects, with verification" (2026-12-12)
+Fixed and unit-tested: (1) a figure-claims-removed reply on a turn that did not ask about the figure is regenerated instead of becoming the figure self-description + KG intro line (`figure-claims-removed`);
+(2) a bare question that follows a bare question on a "continue" request is regenerated (`bareQuestion.ts`, behaviour tests `bareQuestion.test.ts`). Measured, not changed: model calls per turn over 2,149 saved turns — mean 2.41,
+median 2, p90 4, p99 6, max 8, 5.2 % of turns use 5 or more. NOT fixable here (owner decision or content): reply-length/question-frequency targets, "continue" pacing, the chemistry crystal-lattice card, figures for concepts that have none
+(`resolveVisual` returns `no-faithful-visual` for e.g. eng.reading.text-structure, chem.equil.concept — a runtime-generated figure sometimes appears later, which is why "I don't have a picture" can precede a figure reference),
+authored ALL-CAPS in 149 asset files (softened at serve time only), model-invented facts (no generic check; numeric fact-check closed by the owner), the unverified visual-layout items (need a render audit).
