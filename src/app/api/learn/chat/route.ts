@@ -14147,21 +14147,18 @@ CRITICAL: The [ASSESSMENT_RESULT ...] tag appears ONCE, at the very end, never m
           const graded = /^(?:not quite|that(?:'|’)s right|correct|yes[,.! ]|exactly|well done|good (?:try|thinking))/i.test(stubBody)
           // A bare question that is the previous tutor question again ("Which compound has the higher melting point …?" twice in a row, live batch 6, chemistry) teaches nothing new.
           let repeatsOwnQuestion = false
+          if (stubBody && stubWords < 60 && /\?/.test(stubBody) && !graded) {
+            try {
+              const bqr = await import('@/lib/teaching/bareQuestion')
+              repeatsOwnQuestion = bqr.repeatsPreviousQuestion(stubBody, String(historyScope.messages.find((m) => m.role !== MessageRole.USER)?.content ?? ''))
+            } catch { /* not a repeat */ }
+          }
           let bareAfterBare = false
           try {
             const bq = await import('@/lib/teaching/bareQuestion')
             const lastTutorBare = String(historyScope.messages.find((m) => m.role !== MessageRole.USER)?.content ?? '')
             bareAfterBare = bq.isContinueRequest(String(message ?? '')) && bq.isBareQuestionReply(stubBody) && bq.isBareQuestionReply(lastTutorBare)
           } catch { /* not a repeat */ }
-          if (stubBody && /\?\s*$/.test(stubBody) && stubWords < 45 && !graded) {
-            try {
-              const erq = await import('@/lib/teaching/exampleRepeatGuard')
-              const lastTutorMsg = String(historyScope.messages.find((m) => m.role !== MessageRole.USER)?.content ?? '')
-              const prevQs = lastTutorMsg.replace(/\*\*/g, '').split(/(?<=[.!?])\s+/).filter((q) => /\?\s*$/.test(q.trim()))
-              const qa = erq.contentTokens(stubBody)
-              repeatsOwnQuestion = prevQs.some((q) => { const sim = erq.similarity(qa, erq.contentTokens(q)); return sim.shared >= 5 && sim.overlap >= 0.7 })
-            } catch { /* not a repeat */ }
-          }
           if (stubBody && (repeatsOwnQuestion || bareAfterBare || (!/\?\s*$/.test(stubBody) && !graded))) {
             const { getKGNode: kgStub } = await import('@/lib/curriculum/knowledgeGraph')
             const { conceptFallbackText: introStub } = await import('@/lib/teaching/conceptFallback')

@@ -23,3 +23,21 @@ export function isBareQuestionReply(text: string): boolean {
   const nonQuestions = sentences.filter((s) => !/\?\s*$/.test(s.trim()))
   return nonQuestions.length <= 1 && nonQuestions.every((s) => s.split(/\s+/).filter(Boolean).length <= 22)
 }
+
+/**
+ * A SHORT REPLY THAT ASKS THE PREVIOUS QUESTION AGAIN, in any position (live, batch 8, physics T13-T14: "Looking at the figure, can you point out which arrow indicates the direction the wave
+ * travels and which arrow shows how the particles move back and forth?" and then the same question again with the answer in a trailing parenthesis, so it did not END on a question mark).
+ * A question sentence of the reply that shares at least 5 content words and 70 % of the smaller vocabulary with a question of the previous tutor message. Replies of 60+ words are teaching
+ * that happens to contain a question and are never flagged.
+ */
+import { contentTokens, similarity } from './exampleRepeatGuard'
+export function repeatsPreviousQuestion(reply: string, previousTutorMessage: string): boolean {
+  const clean = (t: string) => (t ?? '').replace(/\*\*/g, '').trim()
+  const r = clean(reply)
+  if (!r || r.split(/\s+/).filter(Boolean).length >= 60) return false
+  const questions = (t: string) => t.split(/(?<=[.!?])\s+/).filter((q) => /\?\s*(?:\([^)]*\))?\s*$/.test(q.trim()))
+  const mine = questions(r)
+  const theirs = questions(clean(previousTutorMessage))
+  if (mine.length === 0 || theirs.length === 0) return false
+  return mine.some((q) => { const a = contentTokens(q); return theirs.some((p) => { const s = similarity(a, contentTokens(p)); return s.shared >= 5 && s.overlap >= 0.7 }) })
+}

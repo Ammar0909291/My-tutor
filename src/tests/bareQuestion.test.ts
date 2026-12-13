@@ -18,3 +18,17 @@ describe('isBareQuestionReply', () => {
     expect(isBareQuestionReply('')).toBe(false)
   })
 })
+
+import { repeatsPreviousQuestion } from '@/lib/teaching/bareQuestion'
+describe('repeatsPreviousQuestion', () => {
+  const Q1 = 'Looking at the figure, can you point out which arrow indicates the direction the wave travels and which arrow shows how the particles move back and forth?'
+  it('flags the same question asked again, even with an answer in a trailing parenthesis', () => {
+    expect(repeatsPreviousQuestion('In the picture, which arrow shows the direction the wave travels and which one shows how the particles move back and forth? (The grey arrow points the wave’s travel direction, while the green arrow indicates particle motion.)', Q1)).toBe(true)
+    expect(repeatsPreviousQuestion(Q1, Q1)).toBe(true)
+  })
+  it('does not flag a different question, teaching that contains a question, or a reply with no question', () => {
+    expect(repeatsPreviousQuestion('Which part of the diagram shows where the deductions are combined into the conclusion?', Q1)).toBe(false)
+    expect(repeatsPreviousQuestion('A longitudinal wave moves particles back and forth along the direction of travel, so compressions and rarefactions travel together through the medium while each particle only oscillates about its place, and the wavelength is the distance between neighbouring compressions. ' + Q1, Q1)).toBe(false)
+    expect(repeatsPreviousQuestion('Compressions travel along the medium.', Q1)).toBe(false)
+  })
+})

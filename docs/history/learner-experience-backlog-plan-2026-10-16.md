@@ -464,3 +464,9 @@ Fixed and unit-tested: (1) a figure-claims-removed reply on a turn that did not 
 median 2, p90 4, p99 6, max 8, 5.2 % of turns use 5 or more. NOT fixable here (owner decision or content): reply-length/question-frequency targets, "continue" pacing, the chemistry crystal-lattice card, figures for concepts that have none
 (`resolveVisual` returns `no-faithful-visual` for e.g. eng.reading.text-structure, chem.equil.concept — a runtime-generated figure sometimes appears later, which is why "I don't have a picture" can precede a figure reference),
 authored ALL-CAPS in 149 asset files (softened at serve time only), model-invented facts (no generic check; numeric fact-check closed by the owner), the unverified visual-layout items (need a render audit).
+
+### Batch 8 on the test1 account (2026-12-13, production at 3f8d4d1f)
+bio innate/adaptive immunity, chem atomic spectra, eng thesis statements, math proof, phys longitudinal waves; 5 % over 1,000 chars (median 547); detectors clean (no confirm-back, no intro-line reply). Reading found: physics T13-T14 asked the same
+question twice in a row, the second time with the answer in a trailing parenthesis so it did not END on "?" and slipped past `repeatsOwnQuestion` — now `repeatsPreviousQuestion` (bareQuestion.ts) compares any question sentence of a short reply (<60 words) with
+the previous tutor message's questions (behaviour tests). Seen, not fixed: English T2 "I don't have a picture … Imagine a simple sketch …" followed by a garbled quote fragment ('Positive effects," "Paragraph 2: Negative'), i.e. a described imagined picture with a
+cut sentence — the no-picture repair path.
