@@ -50,7 +50,7 @@ describe('route wiring', () => {
     const block = route.indexOf('ls.PLAIN_ENGLISH_BLOCK'), lang = route.indexOf('systemPrompt += outputLanguageBlockHoisted')
     expect(block).toBeGreaterThan(0)
     expect(lang).toBeGreaterThan(block)
-    expect(route).toContain('lsf.isSimplifyRequest(String(message ?? \'\')) && bqs.isBareQuestionReply(stubBody)')
+    expect(route).toContain('lsf.isSimplifyRequest(String(message ?? \'\')) && (bqs.isBareQuestionReply(stubBody)')
     expect(route).toContain("regenerateTeaching('stub-final', { simplify: ignoresSimplify || ignoresHelp })")
   })
 })

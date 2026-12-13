@@ -68,3 +68,14 @@ export function isOffConcept(reply: string, contexts: readonly string[]): boolea
   if (known.size < 6) return false
   return similarity(mine, known).shared === 0
 }
+
+/**
+ * "Please tell me the exact term you find confusing." / "Tell me the exact term you're unsure about." (live weak-English batch 4, chemistry T19-T20): the same hand-back as a
+ * bare question, written as an instruction so it does not end in "?". A short reply that asks the learner to name the word, term or part.
+ */
+export function asksLearnerToNameIt(text: string): boolean {
+  const t = (text ?? '').replace(/\*\*/g, '').trim()
+  if (!t || t.split(/\s+/).filter(Boolean).length > 45) return false
+  return /\b(?:tell me|let me know|say|show me|point to|name|write)\b[^.?!]{0,60}\b(?:word|term|part|words|terms|parts)\b/i.test(t)
+    || /\b(?:which|what)\s+(?:word|term|part)\b/i.test(t)
+}

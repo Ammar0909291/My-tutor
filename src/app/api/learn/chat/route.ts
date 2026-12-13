@@ -14185,14 +14185,15 @@ CRITICAL: The [ASSESSMENT_RESULT ...] tag appears ONCE, at the very end, never m
           try {
             const lsf = await import('@/lib/teaching/languageSupport')
             const bqs = await import('@/lib/teaching/bareQuestion')
-            ignoresSimplify = lsf.isSimplifyRequest(String(message ?? '')) && bqs.isBareQuestionReply(stubBody)
+            // An authored explanation served whole on an explicit simplify request keeps its long sentences (live weak-English batch 4, physics T11: "more easy words pls" got a 17-words-per-sentence authored paragraph).
+            ignoresSimplify = lsf.isSimplifyRequest(String(message ?? '')) && (bqs.isBareQuestionReply(stubBody) || bqs.asksLearnerToNameIt(stubBody) || (stubWords > 25 && lsf.wordsPerSentence(stubBody) > 16))
           } catch { /* not a simplify request */ }
           // "i dont know the answer, can you help me" / "what is mean this word? i dont know" answered with "Which word would you like me to explain?" (live weak-English batch): the work is handed back.
           let ignoresHelp = false
           let offConcept = false
           try {
             const bqh = await import('@/lib/teaching/bareQuestion')
-            ignoresHelp = bqh.asksForHelpOrWord(String(message ?? '')) && bqh.isBareQuestionReply(stubBody)
+            ignoresHelp = bqh.asksForHelpOrWord(String(message ?? '')) && (bqh.isBareQuestionReply(stubBody) || bqh.asksLearnerToNameIt(stubBody))
             const { getKGNode: kgOff } = await import('@/lib/curriculum/knowledgeGraph')
             const nodeOff = resolvedConceptId ? kgOff(resolvedConceptId) : null
             const recentTutor = historyScope.messages.filter((m) => m.role !== MessageRole.USER).slice(0, 2).map((m) => String(m.content ?? ''))

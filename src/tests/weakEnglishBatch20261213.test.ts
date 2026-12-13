@@ -78,3 +78,20 @@ describe('a regenerated reply never carries a model-written lettered question (b
     expect(src).toMatch(/t = stripPmRt\(t\)\.text\.trim\(\)/)
   })
 })
+
+import { asksLearnerToNameIt } from '@/lib/teaching/bareQuestion'
+describe('asking the learner to name the confusing word is a hand-back (batch 4)', () => {
+  it.each([
+    'Please tell me the exact term you find confusing. I’ll define it in simple words right after.',
+    'I hear it feels fast; we’ll go slower. Tell me the exact term you’re unsure about.',
+    'Which word do you not know?',
+  ])('flags: %s', (t) => expect(asksLearnerToNameIt(t)).toBe(true))
+  it('leaves teaching alone', () => {
+    expect(asksLearnerToNameIt('A weak acid releases H⁺ ions in water. Ka is the strength number.')).toBe(false)
+    expect(asksLearnerToNameIt('Add the two equations. The y terms cancel. So 2x = 14 and x = 7.')).toBe(false)
+  })
+  it('the net also fires on a long authored reply to an explicit simplify request', () => {
+    const src = fs.readFileSync(path.join(process.cwd(), 'src/app/api/learn/chat/route.ts'), 'utf8')
+    expect(src).toMatch(/stubWords > 25 && lsf\.wordsPerSentence\(stubBody\) > 16/)
+  })
+})
