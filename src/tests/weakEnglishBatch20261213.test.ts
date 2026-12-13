@@ -27,6 +27,7 @@ describe('weak-English batch 2026-12-13', () => {
     expect(src).toMatch(/ignoresHelp = bqh\.asksForHelpOrWord/)
     expect(src).toMatch(/offConcept = !graded/)
     expect(src).toMatch(/humaniseConceptIds\(softenCapitalisedConnectors/)
+    expect(src).toMatch(/dropStrayChoiceLine\(humaniseConceptIds/)
   })
 })
 
@@ -93,5 +94,16 @@ describe('asking the learner to name the confusing word is a hand-back (batch 4)
   it('the net also fires on a long authored reply to an explicit simplify request', () => {
     const src = fs.readFileSync(path.join(process.cwd(), 'src/app/api/learn/chat/route.ts'), 'utf8')
     expect(src).toMatch(/stubWords > 25 && lsf\.wordsPerSentence\(stubBody\) > 16/)
+  })
+})
+
+import { dropStrayChoiceLine } from '@/lib/teaching/shoutedText'
+describe('a leftover Yes / No line is dropped (batch 5)', () => {
+  it('removes the line and keeps the sentence', () => {
+    expect(dropStrayChoiceLine('I hear you—it’s okay not to know right now.\n\nYes / No')).toBe('I hear you—it’s okay not to know right now.')
+    expect(dropStrayChoiceLine('Yes or no.\nTrue / False')).toBe('')
+  })
+  it('leaves teaching that mentions yes and no alone', () => {
+    expect(dropStrayChoiceLine('The answer is yes / no depending on the angle, as shown.')).toBe('The answer is yes / no depending on the angle, as shown.')
   })
 })

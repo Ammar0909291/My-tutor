@@ -107,3 +107,12 @@ export function humaniseConceptIds(text: string): string {
     return `the ${last.replace(/-/g, ' ')}`
   })
 }
+
+/**
+ * A LEFTOVER ANSWER-CHOICE LINE (live weak-English batch 5, English T11: "I hear you—it's okay not to know right now.\n\nYes / No"). A question removed upstream left the
+ * options it offered on a line of their own. Presentation only: a line that is nothing but "Yes / No", "Yes or No" or "True / False" is dropped.
+ */
+export function dropStrayChoiceLine(text: string): string {
+  const kept = (text ?? '').split('\n').filter((l) => !/^\s*(?:\*\*)?(?:yes\s*(?:\/|\||,|or)\s*no|true\s*(?:\/|\||,|or)\s*false)(?:\*\*)?\s*[.!?]?\s*$/i.test(l))
+  return kept.join('\n').replace(/\n{3,}/g, '\n\n').trim()
+}
