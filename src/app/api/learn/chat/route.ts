@@ -4225,6 +4225,10 @@ CRITICAL: The [ASSESSMENT_RESULT ...] tag appears ONCE, at the very end, never m
               // answer, whatever failure state it also voices.
               learnerAskedAQuestion: /\?/.test(learnerAuthoredMessage)
                 || (await import('@/lib/teaching/conversationState')).detectLearnerQuestion(learnerAuthoredMessage),
+              plainEnglish: (await import('@/lib/teaching/languageSupport')).needsPlainEnglish(
+                String(message ?? ''),
+                (learnSession.messages as Array<{ role: unknown; content?: unknown }>).filter((m) => m.role === MessageRole.USER && typeof m.content === 'string').map((m) => m.content as string),
+              ),
             },
           )
         }
@@ -10925,6 +10929,7 @@ CRITICAL: The [ASSESSMENT_RESULT ...] tag appears ONCE, at the very end, never m
         const { stripAttemptTag: stripAttemptTagCr } = await import('@/lib/teaching/attemptVectorSignal')
         const { stripConfirmBack: stripCbCr } = await import('@/lib/teaching/attributionGuard')
         const { dropQuestionSentences: dropQsCr } = await import('@/lib/teaching/confirmBackRepair')
+        const { stripProseMultipleChoice: stripPmCr } = await import('@/lib/teaching/proseMcqGuard')
         // Goes through repairStubReply (the one provider call site the stub repairs share), with its history and system prompt replaced.
         return repairStubReply('', why, {
           appendix: '',
@@ -10932,6 +10937,8 @@ CRITICAL: The [ASSESSMENT_RESULT ...] tag appears ONCE, at the very end, never m
           system: 'You are a warm, precise tutor writing one short teaching reply. Use only what the lesson concept covers.' + resolvedOutputLanguageBlock,
           accept: (retry) => {
             let t = stripCbCr(stripAttemptTagCr(retry).replace(/<!--[\s\S]*?-->/g, '')).text.trim()
+            // Only authored cards are asked: a lettered A)/B) question written by a regeneration is dropped, not shown (live weak-English batch 3, math T9).
+            t = stripPmCr(t).text.trim()
             if (/\?/.test(t)) t = dropQsCr(t).trim()
             const words = t.split(/\s+/).filter(Boolean).length
             const reason = words < 12 ? 'short' : /\?/.test(t) ? 'question' : /:\s*$/.test(t) ? 'colon' : 'ok'
@@ -10947,6 +10954,7 @@ CRITICAL: The [ASSESSMENT_RESULT ...] tag appears ONCE, at the very end, never m
         const { stripAttemptTag: stripAttemptTagRt } = await import('@/lib/teaching/attemptVectorSignal')
         const { stripConfirmBack: stripCbRt } = await import('@/lib/teaching/attributionGuard')
         const { dropQuestionSentences: dropQsRt } = await import('@/lib/teaching/confirmBackRepair')
+        const { stripProseMultipleChoice: stripPmRt } = await import('@/lib/teaching/proseMcqGuard')
         // Live loop batch 14: after an open question ("Why must the fuse be in the live wire?") the learner said "please continue"; every regeneration
         // asked another question or restated them and the KG intro line was served. The unanswered question is named so the retry ANSWERS it.
         let ownQuestion = ''
@@ -10971,6 +10979,7 @@ CRITICAL: The [ASSESSMENT_RESULT ...] tag appears ONCE, at the very end, never m
             (n === 2 && conceptLine ? ` Your last attempt was still unusable. Write exactly three plain sentences that explain one part of this, in your own words: ${conceptLine}. Start directly with the content (no greeting, no "so you", no question).` : ''),
           accept: (retry) => {
             let t = stripCbRt(stripAttemptTagRt(retry).replace(/<!--[\s\S]*?-->/g, '').replace(/^\s*VISUAL:\s*\S+\s*$/gim, '')).text.trim()
+            t = stripPmRt(t).text.trim()
             // A retry that teaches and then asks a question keeps its teaching (live loop batch 16: every retry was discarded for one trailing question).
             if (/\?/.test(t)) t = dropQsRt(t).trim()
             const words = t.split(/\s+/).filter(Boolean).length

@@ -8,7 +8,7 @@
 export function isContinueRequest(message: string): boolean {
   const m = (message ?? '').trim().toLowerCase().replace(/[.!]+$/, '')
   if (!m || m.length > 80) return false
-  return /^(?:(?:ok(?:ay)?|i see|got it|alright|sure|right|yes|yeah|cool|makes sense)[,.!]?\s*)*(?:please\s+)?(?:continue|go on|go ahead|keep going|next|what(?:'|’)?s next|what is next|carry on|move on|proceed|more)(?:\s+please)?$/.test(m)
+  return /^(?:(?:ok(?:ay)?|i see|got it|alright|sure|right|yes|yeah|cool|makes sense|i get it|i understand|i think i understand|thank you|thanks|ok thank you)[,.!]?\s*)*(?:(?:please|pls|plz)\s+)?(?:continue|go on|go ahead|keep going|next|what(?:'|’)?s next|what is next|carry on|move on|proceed|more)(?:\s+(?:please|pls|plz))?$/.test(m)
     || /^(?:ok(?:ay)?|i see|got it|alright)[,.]?\s+(?:that\s+)?makes\s+sense[,.]?\s*(?:what(?:'|’)?s next|what is next|next|continue)?$/.test(m)
 }
 

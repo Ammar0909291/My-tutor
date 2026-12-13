@@ -41,3 +41,40 @@ describe('"tell me if that is right" is a confirm-back', () => {
     expect(stripConfirmBack('Tell me which syllable is open.').stripped).toBe(false)
   })
 })
+
+import { buildRecoveryBlock, PLAIN_ENGLISH_STAY_LINE } from '@/lib/teaching/recoveryGuard'
+describe('a weak-English learner is never sent away from the concept (batch 3)', () => {
+  it.each([1, 2, 4, 6])('failure count %i stays on the concept', (n) => {
+    const block = buildRecoveryBlock('dont_understand', false, n, false, { plainEnglish: true })
+    expect(block).toContain(PLAIN_ENGLISH_STAY_LINE)
+    expect(block).not.toContain('AFFECT BUDGET EXHAUSTED')
+    expect(block).not.toContain("we'll come back to this")
+  })
+  it('the ordinary ladder still closes the concept at 4+ for other learners', () => {
+    expect(buildRecoveryBlock('dont_understand', false, 4, false)).toContain('AFFECT BUDGET EXHAUSTED')
+  })
+  it('the route passes the signal', () => {
+    const src = fs.readFileSync(path.join(process.cwd(), 'src/app/api/learn/chat/route.ts'), 'utf8')
+    expect(src).toMatch(/plainEnglish: \(await import\('@\/lib\/teaching\/languageSupport'\)\)\.needsPlainEnglish\(/)
+  })
+})
+
+import { isContinueRequest } from '@/lib/teaching/bareQuestion'
+describe('a weak-English "next" is still a continue request', () => {
+  it.each(['ok i get it, thank you. next pls', 'yes ok. what is next', 'thanks, next please', 'i understand, continue pls'])('%s', (m) => expect(isContinueRequest(m)).toBe(true))
+  it.each(['i dont understand this part', 'next question about the pump?', 'thank you'])('not: %s', (m) => expect(isContinueRequest(m)).toBe(false))
+})
+
+import { stripProseMultipleChoice } from '@/lib/teaching/proseMcqGuard'
+describe('a regenerated reply never carries a model-written lettered question (batch 3)', () => {
+  it('strips bold-lettered options on their own lines', () => {
+    const r = stripProseMultipleChoice('Which statement is right?\n**A)** Exactly one pair must share a class.\n**B)** At least one pair must share a class.')
+    expect(r.stripped).toBe(true)
+    expect(r.text).not.toMatch(/\*\*A\)\*\*/)
+  })
+  it('the regeneration accept functions strip it', () => {
+    const src = fs.readFileSync(path.join(process.cwd(), 'src/app/api/learn/chat/route.ts'), 'utf8')
+    expect(src).toMatch(/t = stripPmCr\(t\)\.text\.trim\(\)/)
+    expect(src).toMatch(/t = stripPmRt\(t\)\.text\.trim\(\)/)
+  })
+})

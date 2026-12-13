@@ -765,7 +765,19 @@ export interface RecoveryScopeOptions {
    * answer. The learner had asked a direct question, and was right.
    */
   learnerAskedAQuestion?: boolean
+  /**
+   * The learner has said their English is weak (languageSupport.needsPlainEnglish). Repeated "i dont understand this part" is then
+   * a LANGUAGE struggle, not a failure on the concept: live weak-English batch 3 closed three lessons ("Let's pause the endomembrane system and
+   * return to it later", "We'll stop now … next time") on the 2+ and 4+ rungs. They need the same idea in simpler words, never an exit.
+   */
+  plainEnglish?: boolean
 }
+
+/** Weak-English learner, repeated struggle: stay on the concept and say it again, simpler. Never close, defer or move on. */
+export const PLAIN_ENGLISH_STAY_LINE =
+  '\n- THIS LEARNER\'S ENGLISH IS WEAK, so repeated "I do not understand" is about the WORDS, not the idea. STAY ON THIS CONCEPT: do NOT close it, do NOT pause the lesson, ' +
+  'do NOT promise to return to it another day or session, and do NOT move to another point. Say the SAME idea again with shorter sentences (at most 12 words), ' +
+  'everyday words and one small example, then wait for them.'
 
 export function buildRecoveryBlock(
   key: FailureStateKey,
@@ -834,6 +846,8 @@ export function buildRecoveryBlock(
         '\n- REPEATED STRUGGLE: use fewer, shorter sentences than last time and ' +
         'start from the single most important label in the figure.'
     }
+  } else if (scope?.plainEnglish === true && sessionFailureCount >= 1) {
+    escalation = PLAIN_ENGLISH_STAY_LINE
   } else if (sessionFailureCount >= 4) {
     escalation =
       '\n- AFFECT BUDGET EXHAUSTED (4+ failures this session): Close this concept ' +
