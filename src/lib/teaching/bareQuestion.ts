@@ -41,3 +41,30 @@ export function repeatsPreviousQuestion(reply: string, previousTutorMessage: str
   if (mine.length === 0 || theirs.length === 0) return false
   return mine.some((q) => { const a = contentTokens(q); return theirs.some((p) => { const s = similarity(a, contentTokens(p)); return s.shared >= 5 && s.overlap >= 0.7 }) })
 }
+
+/**
+ * A LEARNER WHO CANNOT FOLLOW ("i dont know the answer, can you help me", "what is mean this word? i dont know") was answered with a question that hands the work back
+ * ("Which word from the explanation would you like me to explain?") — live weak-English batch, mathematics T16-T17. No "?" in the message, so the learner is not asking a
+ * question of their own; they want the idea said again, simply.
+ */
+export function asksForHelpOrWord(message: string): boolean {
+  const m = (message ?? '').trim().toLowerCase()
+  if (!m || m.length > 160) return false
+  return /\b(?:i\s+)?(?:do\s?n['’]?t|dont|do not)\s+(?:know|understand|get)\b|\bcan you help\b|\bhelp me\b|\bwhat\s+(?:is\s+)?mean\b|\bwhat does (?:this|that|the) word mean\b|\bthis word\b|\bnot understand\b/.test(m)
+}
+
+/**
+ * A SHORT REPLY ABOUT SOMETHING ELSE (live weak-English batch, biology T19: on "metabolic network modelling" the tutor said "Now, name the organelle that makes energy. It is
+ * found in plant cells."). The reply is under 60 words, carries at least 3 content words, and shares none with the concept's own title and description, the last two tutor
+ * messages or the learner's last messages. `contexts` are those texts.
+ */
+export function isOffConcept(reply: string, contexts: readonly string[]): boolean {
+  const r = (reply ?? '').trim()
+  if (!r || r.split(/\s+/).filter(Boolean).length >= 60) return false
+  const mine = contentTokens(r)
+  if (mine.size < 3) return false
+  const known = new Set<string>()
+  for (const c of contexts) for (const w of contentTokens(c ?? '')) known.add(w)
+  if (known.size < 6) return false
+  return similarity(mine, known).shared === 0
+}

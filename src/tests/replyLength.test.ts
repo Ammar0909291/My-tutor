@@ -80,7 +80,7 @@ describe('a stub is never the last word (five-batch loop, batch 2)', () => {
 describe('the last-stage stub net also catches acknowledgement-only replies and a repeated bare question (live batch 6)', () => {
   const route = readFileSync('src/app/api/learn/chat/route.ts', 'utf8')
   it('is wired', () => {
-    expect(route).toMatch(/repeatsOwnQuestion \|\| (?:bareAfterBare \|\| )?(?:ignoresSimplify \|\| )?ackOnly \|\| stubWords < 12 \|\| isIntro \|\| echoesDescription \|\| announcesOnly/)
+    expect(route).toMatch(/repeatsOwnQuestion \|\| (?:bareAfterBare \|\| )?(?:ignoresSimplify \|\| )?(?:ignoresHelp \|\| )?(?:offConcept \|\| )?ackOnly \|\| stubWords < 12 \|\| isIntro \|\| echoesDescription \|\| announcesOnly/)
     expect(route).toContain('const ackOnly = stubWords < 32')
   })
 })
@@ -99,6 +99,6 @@ describe('figure claims removed on a non-figure turn regenerate; a bare question
     expect(route).toContain("regenerateTeaching('figure-claims-removed')")
     expect(route).toMatch(/replacement === null && !figureQuestionFinal/)
     expect(route).toMatch(/bq\.isContinueRequest\(String\(message \?\? ''\)\) && bq\.isBareQuestionReply\(stubBody\) && bq\.isBareQuestionReply\(lastTutorBare\)/)
-    expect(route).toMatch(/repeatsOwnQuestion \|\| bareAfterBare \|\| (?:ignoresSimplify \|\| )?ackOnly/)
+    expect(route).toMatch(/repeatsOwnQuestion \|\| bareAfterBare \|\| (?:ignoresSimplify \|\| )?(?:ignoresHelp \|\| )?(?:offConcept \|\| )?ackOnly/)
   })
 })

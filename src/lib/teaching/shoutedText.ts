@@ -95,3 +95,15 @@ export function softenCapitalisedConnectors(text: string): string {
     })
   })
 }
+
+/**
+ * A CONCEPT ID IN A LEARNER'S REPLY (live weak-English batch, mathematics: "reusing math.linalg.matrix’s own grid structure — restating math.alg.system-linear-equations’
+ * elimination"). Two authored explanations name other concepts by their internal id. Presentation only: the id becomes the words of its last segment, so
+ * "math.linalg.matrix’s own grid" reads "the matrix’s own grid" and "math.alg.system-linear-equations’ elimination" reads "the system linear equations’ elimination".
+ */
+export function humaniseConceptIds(text: string): string {
+  return (text ?? '').replace(/\b(?:math|phys|chem|bio|eng)\.[a-z0-9]+(?:\.[a-z0-9]+(?:-[a-z0-9]+)*)+/g, (id) => {
+    const last = id.split('.').pop() ?? id
+    return `the ${last.replace(/-/g, ' ')}`
+  })
+}

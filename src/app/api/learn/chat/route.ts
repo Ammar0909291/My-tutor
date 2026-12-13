@@ -13834,8 +13834,8 @@ CRITICAL: The [ASSESSMENT_RESULT ...] tag appears ONCE, at the very end, never m
 
       // An all-caps rule line from an authored explanation reads as shouting (math.fnal.fourier-transform, live batch 26): sentence case, presentation only. See shoutedText.ts.
       try {
-        const { softenShoutedHeadings, stripStrayBold, softenCapitalisedConnectors } = await import('@/lib/teaching/shoutedText')
-        cleanText = softenCapitalisedConnectors(stripStrayBold(softenShoutedHeadings(cleanText)))
+        const { softenShoutedHeadings, stripStrayBold, softenCapitalisedConnectors, humaniseConceptIds } = await import('@/lib/teaching/shoutedText')
+        cleanText = humaniseConceptIds(softenCapitalisedConnectors(stripStrayBold(softenShoutedHeadings(cleanText))))
       } catch { /* presentation only */ }
 
       // AN UNMET PICTURE REQUEST IS SAID OUT LOUD (acknowledgeUnavailablePicture).
@@ -14150,7 +14150,7 @@ CRITICAL: The [ASSESSMENT_RESULT ...] tag appears ONCE, at the very end, never m
       // Whatever stage produced it, a reply that is only a few words ("I'm glad the lever example clicked for you."), the concept's KG intro line, or the KG description
       // echoed back ("Attending fully to a speaker, including …") teaches nothing on a "continue" turn. Last stage before the response: one teaching regeneration. Not on a
       // graded turn, a question, a turn with a card, or when the learner asked a question themselves.
-      if (!servedMcq && !serveLessonComplete && !mcqGradeHoisted && !String(message ?? '').includes('?')) {
+      if (!servedMcq && !serveLessonComplete && !mcqGradeHoisted && (!String(message ?? '').includes('?') || (await import('@/lib/teaching/bareQuestion')).asksForHelpOrWord(String(message ?? '')))) {
         try {
           const { splitVisualPointer: splitStub } = await import('@/lib/teaching/visual/visualAcknowledgement')
           const stubParts = splitStub(cleanText)
@@ -14178,7 +14178,19 @@ CRITICAL: The [ASSESSMENT_RESULT ...] tag appears ONCE, at the very end, never m
             const bqs = await import('@/lib/teaching/bareQuestion')
             ignoresSimplify = lsf.isSimplifyRequest(String(message ?? '')) && bqs.isBareQuestionReply(stubBody)
           } catch { /* not a simplify request */ }
-          if (stubBody && (repeatsOwnQuestion || bareAfterBare || ignoresSimplify || (!/\?\s*$/.test(stubBody) && !graded))) {
+          // "i dont know the answer, can you help me" / "what is mean this word? i dont know" answered with "Which word would you like me to explain?" (live weak-English batch): the work is handed back.
+          let ignoresHelp = false
+          let offConcept = false
+          try {
+            const bqh = await import('@/lib/teaching/bareQuestion')
+            ignoresHelp = bqh.asksForHelpOrWord(String(message ?? '')) && bqh.isBareQuestionReply(stubBody)
+            const { getKGNode: kgOff } = await import('@/lib/curriculum/knowledgeGraph')
+            const nodeOff = resolvedConceptId ? kgOff(resolvedConceptId) : null
+            const recentTutor = historyScope.messages.filter((m) => m.role !== MessageRole.USER).slice(0, 2).map((m) => String(m.content ?? ''))
+            const recentLearner = historyScope.messages.filter((m) => m.role === MessageRole.USER).slice(0, 3).map((m) => String(m.content ?? ''))
+            offConcept = !graded && !!nodeOff && bqh.isOffConcept(stubBody, [`${nodeOff.title ?? ''} ${nodeOff.description ?? ''}`, ...recentTutor, ...recentLearner, String(message ?? '')])
+          } catch { /* not flagged */ }
+          if (stubBody && (repeatsOwnQuestion || bareAfterBare || ignoresSimplify || ignoresHelp || offConcept || (!/\?\s*$/.test(stubBody) && !graded))) {
             const { getKGNode: kgStub } = await import('@/lib/curriculum/knowledgeGraph')
             const { conceptFallbackText: introStub } = await import('@/lib/teaching/conceptFallback')
             const nodeStub = resolvedConceptId ? kgStub(resolvedConceptId) : null
@@ -14190,9 +14202,9 @@ CRITICAL: The [ASSESSMENT_RESULT ...] tag appears ONCE, at the very end, never m
             // Every sentence an acknowledgement or an announcement ("I'm glad the ideas are clicking for you! Now let's see how you can transfer what you've learned."), nothing taught.
             const ackSentences = stubBody.split(/(?<=[.!?])\s+/).filter(Boolean)
             const ackOnly = stubWords < 32 && ackSentences.length > 0 && ackSentences.every((sn) => /^(?:(?:great|good|nice|excellent|perfect|wonderful|awesome)\b|i(?:'|’)?m\s+glad|glad\s|that(?:'|’)?s\s+(?:great|good|wonderful)|well\s+done|now,?\s+let(?:'|’)?s|next,?\s+let(?:'|’)?s|let(?:'|’)?s\s+(?:look|move|see|turn|explore|go|start|begin|continue|talk|focus))/i.test(sn.trim()))
-            if (repeatsOwnQuestion || bareAfterBare || ignoresSimplify || ackOnly || stubWords < 12 || isIntro || echoesDescription || announcesOnly) {
-              const regenStub = await regenerateTeaching('stub-final', { simplify: ignoresSimplify })
-              console.log('[stub-final] ' + JSON.stringify({ conceptId: resolvedConceptId ?? null, words: stubWords, isIntro, echoesDescription, announcesOnly, ackOnly, repeatsOwnQuestion, bareAfterBare, ignoresSimplify, repaired: regenStub !== null }))
+            if (repeatsOwnQuestion || bareAfterBare || ignoresSimplify || ignoresHelp || offConcept || ackOnly || stubWords < 12 || isIntro || echoesDescription || announcesOnly) {
+              const regenStub = await regenerateTeaching('stub-final', { simplify: ignoresSimplify || ignoresHelp })
+              console.log('[stub-final] ' + JSON.stringify({ conceptId: resolvedConceptId ?? null, words: stubWords, isIntro, echoesDescription, announcesOnly, ackOnly, repeatsOwnQuestion, bareAfterBare, ignoresSimplify, ignoresHelp, offConcept, repaired: regenStub !== null }))
               if (regenStub) cleanText = stubParts.pointer ? `${regenStub}\n\n${stubParts.pointer}` : regenStub
             }
           }

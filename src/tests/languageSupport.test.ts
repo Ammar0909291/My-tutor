@@ -51,6 +51,6 @@ describe('route wiring', () => {
     expect(block).toBeGreaterThan(0)
     expect(lang).toBeGreaterThan(block)
     expect(route).toContain('lsf.isSimplifyRequest(String(message ?? \'\')) && bqs.isBareQuestionReply(stubBody)')
-    expect(route).toContain("regenerateTeaching('stub-final', { simplify: ignoresSimplify })")
+    expect(route).toContain("regenerateTeaching('stub-final', { simplify: ignoresSimplify || ignoresHelp })")
   })
 })
