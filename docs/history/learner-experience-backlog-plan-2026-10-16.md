@@ -470,3 +470,10 @@ bio innate/adaptive immunity, chem atomic spectra, eng thesis statements, math p
 question twice in a row, the second time with the answer in a trailing parenthesis so it did not END on "?" and slipped past `repeatsOwnQuestion` — now `repeatsPreviousQuestion` (bareQuestion.ts) compares any question sentence of a short reply (<60 words) with
 the previous tutor message's questions (behaviour tests). Seen, not fixed: English T2 "I don't have a picture … Imagine a simple sketch …" followed by a garbled quote fragment ('Positive effects," "Paragraph 2: Negative'), i.e. a described imagined picture with a
 cut sentence — the no-picture repair path.
+
+### Weak-English student batch (2026-12-13, test1 account, production at cbffa1f1)
+A new harness (scratchpad `mkstudent.py`, not committed) drives an average student with bad English: broken short sentences ("i not understand good", "can you use more easy words pls", "too fast for me, slowly pls", "sorry my english
+is not good"), random card answers. Measured over the five lessons: replies after such requests were NOT simpler — 21.0 words per sentence vs 21.3 for other replies, and LONGER (104 vs 75 words); "can you use more easy words pls" was answered
+with "Which part of the explanation would you like me to put into simpler words?" (math T17) and "what is mean this word?" with "Which word are you wondering about?" (English T20). Fixes: `languageSupport.ts` detects the signal (sticky for the lesson) and
+appends `PLAIN_ENGLISH_BLOCK` (sentences ≤ 12 words, everyday words, one idea, ≤ 60 words, never "which part?"); the last-stage stub net regenerates a bare question that answers an explicit simplify request, restating the idea simply. Verify with
+the same harness: words per sentence after the signal should fall well below 21.

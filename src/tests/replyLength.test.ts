@@ -65,9 +65,9 @@ describe('an orphaned tail left by the repeat guard is regenerated (live batch 2
 describe('a stub is never the last word (five-batch loop, batch 2)', () => {
   it('the last stage regenerates a reply of under 12 words, the KG intro line or an echo of the KG description, except on graded turns, questions and cards', () => {
     const route = readFileSync('src/app/api/learn/chat/route.ts', 'utf8')
-    const at = route.indexOf("regenerateTeaching('stub-final')")
+    const at = route.indexOf("regenerateTeaching('stub-final'")
     expect(at).toBeGreaterThan(0)
-    const block = route.slice(at - 4200, at + 400)
+    const block = route.slice(route.indexOf('A STUB IS NEVER THE LAST WORD'), at + 400)
     expect(block).toContain('!servedMcq')
     expect(block).toContain('!mcqGradeHoisted')
     expect(block).toMatch(/stubWords < 12 \|\| isIntro \|\| echoesDescription \|\| announcesOnly/)
@@ -80,7 +80,7 @@ describe('a stub is never the last word (five-batch loop, batch 2)', () => {
 describe('the last-stage stub net also catches acknowledgement-only replies and a repeated bare question (live batch 6)', () => {
   const route = readFileSync('src/app/api/learn/chat/route.ts', 'utf8')
   it('is wired', () => {
-    expect(route).toMatch(/repeatsOwnQuestion \|\| (?:bareAfterBare \|\| )?ackOnly \|\| stubWords < 12 \|\| isIntro \|\| echoesDescription \|\| announcesOnly/)
+    expect(route).toMatch(/repeatsOwnQuestion \|\| (?:bareAfterBare \|\| )?(?:ignoresSimplify \|\| )?ackOnly \|\| stubWords < 12 \|\| isIntro \|\| echoesDescription \|\| announcesOnly/)
     expect(route).toContain('const ackOnly = stubWords < 32')
   })
 })
@@ -99,6 +99,6 @@ describe('figure claims removed on a non-figure turn regenerate; a bare question
     expect(route).toContain("regenerateTeaching('figure-claims-removed')")
     expect(route).toMatch(/replacement === null && !figureQuestionFinal/)
     expect(route).toMatch(/bq\.isContinueRequest\(String\(message \?\? ''\)\) && bq\.isBareQuestionReply\(stubBody\) && bq\.isBareQuestionReply\(lastTutorBare\)/)
-    expect(route).toMatch(/repeatsOwnQuestion \|\| bareAfterBare \|\| ackOnly/)
+    expect(route).toMatch(/repeatsOwnQuestion \|\| bareAfterBare \|\| (?:ignoresSimplify \|\| )?ackOnly/)
   })
 })

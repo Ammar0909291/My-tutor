@@ -6118,12 +6118,23 @@ CRITICAL: The [ASSESSMENT_RESULT ...] tag appears ONCE, at the very end, never m
       // callback below). Re-appending the SAME string there is what keeps the
       // contract last on repair turns too; sharing one variable is what makes
       // it impossible for the two positions to carry different text.
+      let plainEnglishHoisted = false
       let outputLanguageBlockHoisted = ''
       {
         const { buildOutputLanguageBlock } = await import('@/lib/teaching/outputLanguage')
         outputLanguageBlockHoisted = buildOutputLanguageBlock(teachingLang)
         // The reply-length rule goes BEFORE the language block: the language contract must stay the last instruction (promptAssemblyLanguageGuard).
         systemPrompt += (await import('@/lib/teaching/replyLength')).REPLY_LENGTH_BLOCK
+        // A learner who says their English is weak (or asks for easier words) gets plain English for the rest of the lesson (languageSupport.ts).
+        try {
+          const ls = await import('@/lib/teaching/languageSupport')
+          const earlierLearner = (learnSession.messages as Array<{ role: unknown; content?: unknown }>)
+            .filter((m) => m.role === MessageRole.USER && typeof m.content === 'string').map((m) => m.content as string)
+          if (ls.needsPlainEnglish(String(message ?? ''), earlierLearner)) {
+            systemPrompt += ls.PLAIN_ENGLISH_BLOCK
+            plainEnglishHoisted = true
+          }
+        } catch { /* optional */ }
         systemPrompt += outputLanguageBlockHoisted
       }
 
@@ -10931,7 +10942,8 @@ CRITICAL: The [ASSESSMENT_RESULT ...] tag appears ONCE, at the very end, never m
         })
       }
 
-      const regenerateTeaching = async (why: string): Promise<string | null> => {
+      const regenerateTeaching = async (why: string, opts?: { simplify?: boolean }): Promise<string | null> => {
+        const simplifyLine = opts?.simplify ? ' The learner asked for easier words: say the idea of your previous message AGAIN in very simple English (sentences of at most 12 words, everyday words, one small example) instead of teaching a new idea.' : ''
         const { stripAttemptTag: stripAttemptTagRt } = await import('@/lib/teaching/attemptVectorSignal')
         const { stripConfirmBack: stripCbRt } = await import('@/lib/teaching/attributionGuard')
         const { dropQuestionSentences: dropQsRt } = await import('@/lib/teaching/confirmBackRepair')
@@ -10955,7 +10967,7 @@ CRITICAL: The [ASSESSMENT_RESULT ...] tag appears ONCE, at the very end, never m
         const attempt = (n: 1 | 2) => repairStubReply('', why, {
           appendix: '\n\nOUTPUT REJECTED (server-side check). Your reply held nothing to show the learner (it announced a question that never came, or only restated their words). ' +
             (ownQuestion ? `Your previous message asked "${ownQuestion}" and the learner asked to continue without answering. Answer that question yourself in one or two sentences, then ` : '') +
-            'Teach the NEXT single idea of this lesson in 2 to 4 sentences, using only what this lesson covers. Do NOT ask a question and do NOT announce one.' +
+            'Teach the NEXT single idea of this lesson in 2 to 4 sentences, using only what this lesson covers. Do NOT ask a question and do NOT announce one.' + simplifyLine +
             (n === 2 && conceptLine ? ` Your last attempt was still unusable. Write exactly three plain sentences that explain one part of this, in your own words: ${conceptLine}. Start directly with the content (no greeting, no "so you", no question).` : ''),
           accept: (retry) => {
             let t = stripCbRt(stripAttemptTagRt(retry).replace(/<!--[\s\S]*?-->/g, '').replace(/^\s*VISUAL:\s*\S+\s*$/gim, '')).text.trim()
@@ -10975,7 +10987,7 @@ CRITICAL: The [ASSESSMENT_RESULT ...] tag appears ONCE, at the very end, never m
           return cleanRegenerate(why, 3,
             `Lesson concept — ${conceptLine}\n\nYour previous message to the learner:\n"""${lastTutorText}"""\n\nThe learner replied only: "${String(message).slice(0, 200)}" (they want to continue).\n\n` +
             (ownQuestion ? `You had asked: "${ownQuestion}". Answer that yourself first. ` : '') +
-            'Now write your next reply: 2 to 4 plain sentences that teach the NEXT idea of this concept. Teaching only: do not greet, do not say they are right or that it clicked, do not restate what they said, do not ask a question, do not ask them to confirm anything.',
+            'Now write your next reply: 2 to 4 plain sentences that teach the NEXT idea of this concept. Teaching only: do not greet, do not say they are right or that it clicked, do not restate what they said, do not ask a question, do not ask them to confirm anything.' + simplifyLine,
             (t) => t)
         }
         return (await attempt(1)) ?? (await attempt(2)) ?? (await attemptClean())
@@ -14159,7 +14171,14 @@ CRITICAL: The [ASSESSMENT_RESULT ...] tag appears ONCE, at the very end, never m
             const lastTutorBare = String(historyScope.messages.find((m) => m.role !== MessageRole.USER)?.content ?? '')
             bareAfterBare = bq.isContinueRequest(String(message ?? '')) && bq.isBareQuestionReply(stubBody) && bq.isBareQuestionReply(lastTutorBare)
           } catch { /* not a repeat */ }
-          if (stubBody && (repeatsOwnQuestion || bareAfterBare || (!/\?\s*$/.test(stubBody) && !graded))) {
+          // "can you use more easy words pls" answered with "Which part would you like me to put into simpler words?" (live, weak-English student batch): simplify, do not ask which part.
+          let ignoresSimplify = false
+          try {
+            const lsf = await import('@/lib/teaching/languageSupport')
+            const bqs = await import('@/lib/teaching/bareQuestion')
+            ignoresSimplify = lsf.isSimplifyRequest(String(message ?? '')) && bqs.isBareQuestionReply(stubBody)
+          } catch { /* not a simplify request */ }
+          if (stubBody && (repeatsOwnQuestion || bareAfterBare || ignoresSimplify || (!/\?\s*$/.test(stubBody) && !graded))) {
             const { getKGNode: kgStub } = await import('@/lib/curriculum/knowledgeGraph')
             const { conceptFallbackText: introStub } = await import('@/lib/teaching/conceptFallback')
             const nodeStub = resolvedConceptId ? kgStub(resolvedConceptId) : null
@@ -14171,9 +14190,9 @@ CRITICAL: The [ASSESSMENT_RESULT ...] tag appears ONCE, at the very end, never m
             // Every sentence an acknowledgement or an announcement ("I'm glad the ideas are clicking for you! Now let's see how you can transfer what you've learned."), nothing taught.
             const ackSentences = stubBody.split(/(?<=[.!?])\s+/).filter(Boolean)
             const ackOnly = stubWords < 32 && ackSentences.length > 0 && ackSentences.every((sn) => /^(?:(?:great|good|nice|excellent|perfect|wonderful|awesome)\b|i(?:'|’)?m\s+glad|glad\s|that(?:'|’)?s\s+(?:great|good|wonderful)|well\s+done|now,?\s+let(?:'|’)?s|next,?\s+let(?:'|’)?s|let(?:'|’)?s\s+(?:look|move|see|turn|explore|go|start|begin|continue|talk|focus))/i.test(sn.trim()))
-            if (repeatsOwnQuestion || bareAfterBare || ackOnly || stubWords < 12 || isIntro || echoesDescription || announcesOnly) {
-              const regenStub = await regenerateTeaching('stub-final')
-              console.log('[stub-final] ' + JSON.stringify({ conceptId: resolvedConceptId ?? null, words: stubWords, isIntro, echoesDescription, announcesOnly, ackOnly, repeatsOwnQuestion, bareAfterBare, repaired: regenStub !== null }))
+            if (repeatsOwnQuestion || bareAfterBare || ignoresSimplify || ackOnly || stubWords < 12 || isIntro || echoesDescription || announcesOnly) {
+              const regenStub = await regenerateTeaching('stub-final', { simplify: ignoresSimplify })
+              console.log('[stub-final] ' + JSON.stringify({ conceptId: resolvedConceptId ?? null, words: stubWords, isIntro, echoesDescription, announcesOnly, ackOnly, repeatsOwnQuestion, bareAfterBare, ignoresSimplify, repaired: regenStub !== null }))
               if (regenStub) cleanText = stubParts.pointer ? `${regenStub}\n\n${stubParts.pointer}` : regenStub
             }
           }
