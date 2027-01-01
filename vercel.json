@@ -2,7 +2,7 @@
   "framework": "nextjs",
   "buildCommand": "bash scripts/ci/vercel-build.sh",
   "installCommand": "npm install",
-  "regions": ["sin1"],
+  "regions": ["bom1"],
   "git": {
     "deploymentEnabled": {
       "claude/*": false

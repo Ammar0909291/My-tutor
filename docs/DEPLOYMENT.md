@@ -3,7 +3,7 @@
 Created in Sprint AR. Covers production environment setup, deployment,
 rollback, database restore, and monitoring/alerting.
 
-Assumed stack: **Vercel** (region `sin1`, see `vercel.json`) + **Neon
+Assumed stack: **Vercel** (region `bom1`, see `vercel.json`) + **Neon
 PostgreSQL** + **Upstash Redis** + **Groq** + **Sentry**. Everything below
 also applies to self-hosted deployments with the obvious substitutions.
 

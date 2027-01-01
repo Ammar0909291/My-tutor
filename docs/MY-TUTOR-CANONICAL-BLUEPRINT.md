@@ -73,7 +73,7 @@ Two facts anchor how much of this document to trust as "live": (1) 113 Prisma mo
 | AI SDKs | `@google/generative-ai` (Gemini), `groq-sdk` (Groq), `openai` SDK pointed at OpenRouter, raw `fetch` for YandexGPT | `package.json`, `src/lib/ai/providers/*` |
 | 3D/visuals | `three`, `@react-three/fiber`, `@react-three/drei`, `d3`, `katex`, `mathjs`, Monaco editor | `package.json` |
 | Testing | Vitest `^4.1.9` (406 test files), Playwright (E2E, present but not the primary gate) | `package.json`, `vitest.config.ts` |
-| Deployment | Vercel, region `sin1`, custom build wrapper script | `vercel.json`, `scripts/ci/vercel-build.sh` |
+| Deployment | Vercel, region `bom1`, custom build wrapper script | `vercel.json`, `scripts/ci/vercel-build.sh` |
 | Email | Resend + Nodemailer/SMTP dual support | `package.json` env vars |
 | Cache/queue | Redis via `ioredis`, explicitly optional (app runs without it) | `CLAUDE.md`, `src/lib/ai/budget.ts` |
 
@@ -617,7 +617,7 @@ Trigger: `workflow_dispatch` **only**, deliberately — its header states it "hi
 
 ## 24. Deployment & Infrastructure
 
-`vercel.json`: `buildCommand: "bash scripts/ci/vercel-build.sh"` (not a bare `next build`), `installCommand: "npm install"`, `regions: ["sin1"]`. Nine API routes carry per-route `maxDuration` overrides (30-60s). Two crons: `/api/cron/reminders` (daily) and `/api/cron/evidence-report` (weekly).
+`vercel.json`: `buildCommand: "bash scripts/ci/vercel-build.sh"` (not a bare `next build`), `installCommand: "npm install"`, `regions: ["bom1"]`. Nine API routes carry per-route `maxDuration` overrides (30-60s). Two crons: `/api/cron/reminders` (daily) and `/api/cron/evidence-report` (weekly).
 
 `scripts/ci/vercel-build.sh` runs `prisma generate` unconditionally, then `prisma migrate deploy` only when `VERCEL_ENV=production` (§5.2), then `next build`.
 
