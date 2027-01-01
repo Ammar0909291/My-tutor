@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "engines": {
-    "node": "24.x"
+    "node": ">=20"
   },
   "scripts": {
     "dev": "next dev",
@@ -23,7 +23,7 @@
     "compile:package": "tsx scripts/brain/compile-educational-package.ts",
     "evidence:report": "tsx scripts/brain/evidence-report.ts",
     "validate:visuals": "tsx scripts/validate-visualization-coverage.ts",
-    "postinstall": "prisma generate && node scripts/copy-dynamic-visual-vendor.mjs",
+    "postinstall": "prisma generate && node scripts/copy-dynamic-visual-vendor.mjs && node scripts/patch-next-font.mjs",
     "test": "vitest run",
     "e2e:seed": "tsx e2e/seed-test-user.ts",
     "e2e": "playwright test",
