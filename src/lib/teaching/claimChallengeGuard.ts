@@ -82,6 +82,14 @@ const CHALLENGE_RE = new RegExp(
     String.raw`\bi\s+thought\s+(?!i\s*(?:'d|would|could|might|should|can|will)\b)\w+(?:\s+\w+){2,}`,
     String.raw`\bmy\s+(?:teacher|book|textbook|notes|class|professor|teachers?)\s+(?:said|told\s+me|says|taught\s+(?:me|us)|says?)\b`,
     String.raw`\bwe\s+(?:learned|learnt|were\s+taught)\s+(?:in\s+class\s+)?that\b`,
+    // ── WIDENED AGAIN (live run, 2027-01-01) ───────────────────────────────
+    // Three true corrections went unrecognised, and one was answered with the opposite of what the learner had (rightly) said:
+    //   "wait, you said the reverse of combustion releases energy. But +890 means it absorbs, right?"
+    //   "wait, efficiency is load divided by effort times number of strands? 800/250 x 4 is 12.8, not 80%"
+    //   "but if MA is less than 1 the force at my hand is smaller than the biceps force, not large. Is that right?"
+    // Each needs BOTH a marker (you said / wait / but at the start) AND a contrast ("but", ", not …").
+    String.raw`\b(?:you|u)\s+said\b.{3,200}?(?:\bbut\b|,\s*not\b)`,
+    String.raw`^(?:but|wait|hold\s+on)\b.{10,240}?(?:,\s*not\s+\w|\bbut\b.{5,})`,
   ].join('|'),
   'i',
 )

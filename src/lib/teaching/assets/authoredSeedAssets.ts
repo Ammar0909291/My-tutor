@@ -3681,7 +3681,7 @@ const NOUN_PROBES: SeedProbe[] = [
     subjectSlug: 'english',
     probeKind: 'mcq',
     gradeBand: GradeBand.MIDDLE,
-    stem: 'Which of these is a noun?',
+    stem: 'Which of these words are nouns: \u201ctable\u201d, \u201chappiness\u201d, \u201cfreedom\u201d?',
     choices: [
       { text: 'All of them — \u201ctable\u201d is a concrete noun and \u201chappiness\u201d and \u201cfreedom\u201d are abstract nouns', isCorrect: true },
       { text: 'Only \u201ctable\u201d — nouns are things you can touch', isCorrect: false, misconceptionId: `${NOUN}:MC-NOUNS-ARE-ONLY-PHYSICAL-THINGS` },

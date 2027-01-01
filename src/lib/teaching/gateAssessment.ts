@@ -197,7 +197,7 @@ export function probeToMcq(probe: ConvertibleProbe): TutorMCQ | null {
   // TutorMCQ.rationales. The order is still keyed on the question alone, so it
   // is identical to what the full-text options would have been given.
   const split = splitAnswerHeads(options)
-    ?? (typeof probe.conceptId === 'string' && PER_OPTION_SPLIT_PREFIXES.some((p) => probe.conceptId!.startsWith(p)) ? splitAnswerHeadsPerOption(options) : null)
+    ?? (typeof probe.conceptId === 'string' && PER_OPTION_SPLIT_PREFIXES.some((p) => probe.conceptId!.startsWith(p)) ? splitAnswerHeadsPerOption(options, correctIndexes[0]) : null)
   const shownOptions = order.map((i) => (split ? split.heads[i] : options[i]))
   const shownCorrect = order.indexOf(correctIndexes[0])
 
@@ -336,7 +336,22 @@ export function splitAnswerHeads(options: string[]): { heads: string[]; rational
  */
 const PER_OPTION_SPLIT_PREFIXES = ['phys.', 'chem.'] as const
 
-export function splitAnswerHeadsPerOption(options: string[]): { heads: string[]; rationales: string[] } | null {
+/** A tail that names its own mistake ("… instead of multiplying") must never be shown with its option. */
+const SELF_LABELLED_TAIL_RE = /\b(?:instead of|forgot|forgets|forgetting|mistake|incorrectly|wrongly|when it should)\b/i
+
+/**
+ * Cutting only the DISTRACTORS hands over the answer (live, 2027-01-01, phys.mech.simple-machines: "It is useless" and "It must be
+ * faulty" beside a full-sentence key; 88 physics and chemistry cards). When the key cannot be cut and would be more than twice as long
+ * as every distractor shown, all options are served whole, unless a distractor's working names its own mistake.
+ */
+function cutLeavesKeyAsTell(heads: string[], rationales: string[], correctIndex: number | undefined): boolean {
+  if (correctIndex === undefined || rationales[correctIndex]) return false
+  const others = heads.filter((_, i) => i !== correctIndex).map((h) => h.length)
+  if (heads[correctIndex].length <= 2 * Math.max(...others)) return false
+  return !rationales.some((r) => SELF_LABELLED_TAIL_RE.test(r))
+}
+
+export function splitAnswerHeadsPerOption(options: string[], correctIndex?: number): { heads: string[]; rationales: string[] } | null {
   const heads: string[] = []
   const rationales: string[] = []
   let splitAny = false
@@ -358,6 +373,7 @@ export function splitAnswerHeadsPerOption(options: string[]): { heads: string[];
     }
   }
   if (!splitAny) return null
+  if (cutLeavesKeyAsTell(heads, rationales, correctIndex)) return null
   if (new Set(heads.map((h) => norm(h).toLowerCase())).size !== heads.length) return null
   if (heads.some((h) => norm(h).length === 0)) return null
   if (!headsDiscriminate(heads)) return null

@@ -6,13 +6,15 @@
  * (the asset text is untouched): a run of at least MIN_WORDS consecutive all-capital words is put into sentence case. Words that are capitalised elsewhere in the same text
  * (names such as Fourier or Plancherel), tokens with digits or superscripts (L², T(f)) and 2-3 letter acronyms (ODE, PDE, DNA) and a few longer ones (NASA, LASER) keep their capitals.
  */
+import { ACRONYMS } from './authoredProseForLearner'
+
 export const SHOUT_MIN_WORDS = 5
 
 const SHORT_ENGLISH = new Set(('A AN AND ARE AS AT BE BUT BY CAN DO FOR HAS HAVE HOW IF IN IS IT ITS NO NOR NOT OF ON ONE ONLY OR OUT OWN SO THAN THAT THE THEN THEY THIS TO TWO WAS WHAT WHEN WHO WHY WILL ' +
   'WITH YET YOU ALL ANY BOTH EACH EVEN FROM INTO JUST LIKE MORE MOST MUCH MUST OVER SAME SOME SUCH THEM THEIR WHICH WHILE YOUR NEVER ALSO').split(' '))
 
 /** Four-letter acronyms worth keeping (three letters or fewer are kept automatically unless they are common English words). */
-const ACRONYM4 = new Set(['NASA', 'IUPAC', 'CERN', 'LIGO', 'SONAR', 'LASER', 'RADAR', 'NMR', 'MRI'])
+const ACRONYM4 = new Set([...ACRONYMS, 'SONAR', 'LASER', 'RADAR', 'NMR', 'MRI'])
 const WORD_RE = /^(["“(]*)([A-Z][A-Z'’-]*)([.,;:!?)"”]*)$/
 const KEEP_RE = /[0-9²¹³⁰⁴-⁹₀-₉=()\\/]/
 

@@ -84,12 +84,15 @@ export const MATHEMATICS_NUM_STIFF_ODE_DE_UNDETERMINED_COEFFICIENTS_EXISTENCE_UN
       + 'STIFFNESS IS A LOCAL PROPERTY THAT EVOLVES ALONG THE TRAJECTORY — NEVER A FIXED GLOBAL '
       + 'LABEL: the Jacobian, evaluated at the CURRENT solution, changes as the solution evolves '
       + 'in a nonlinear system — so the stiffness ratio changes too. In Robertson chemical '
-      + 'kinetics, the intermediate species peaks briefly then decays; during the peak, an '
-      + 'eigenvalue has a magnitude around $(3\\times10^7)$; AFTER the peak, all eigenvalues are '
-      + 'small. Believing stiffness is an intrinsic, FIXED property of the ODE regardless of the '
-      + 'time interval misses that a problem can be extremely stiff during an initial transient '
-      + 'and NON-stiff once that transient decays — a good adaptive stiff solver detects this '
-      + 'and INCREASES h automatically once the fast mode decays.',
+      + 'kinetics, the fast eigenvalue is only about −0.04 at the start. Within a hundredth of '
+      + 'a second the intermediate species has built up and that eigenvalue is about −2,200; '
+      + 'by t = 10,000 it is about −9,000, although the solution itself changes ever more '
+      + 'slowly. So the problem starts NON-stiff, becomes stiff, and STAYS stiff after the '
+      + 'initial transient is over. Two beliefs are wrong here: that stiffness is a fixed '
+      + 'property of the ODE for all time, and that it goes away once the transient has '
+      + 'decayed. The fast eigenvalue is still there when the solution looks smooth, which is '
+      + 'exactly when an explicit method is still held to tiny steps and an implicit solver '
+      + 'can safely INCREASE h.',
     targetedMisconceptions: [`${NUM_STIFF_ODE}:MC-1`, `${NUM_STIFF_ODE}:MC-2`, `${NUM_STIFF_ODE}:MC-3`],
     source: eb(NUM_STIFF_ODE, "Core Understanding — stiff never meaning hard to solve in general since it means a specific eigenvalue-spread condition, implicit methods being preferred for stability never because they are more accurate, and stiffness being a local property that evolves along the trajectory never a fixed global label"),
   },
@@ -176,7 +179,7 @@ export const MATHEMATICS_NUM_STIFF_ODE_DE_UNDETERMINED_COEFFICIENTS_EXISTENCE_UN
     difficulty: ProbeDifficulty.PROFICIENT,
     stem: 'Is stiffness a fixed property of an ODE for all time, or can it change as the solution evolves?',
     choices: [
-      { text: 'It can change as the solution evolves — in Robertson chemical kinetics, the intermediate species peaks briefly then decays; during the peak an eigenvalue is enormous, but after the peak all eigenvalues are small, so the problem is stiff only during the transient', isCorrect: true },
+      { text: 'It can change: in Robertson chemical kinetics the fast eigenvalue starts near −0.04 and reaches about −2,200 within a hundredth of a second', isCorrect: true },
       { text: 'Stiffness is a fixed, intrinsic property of an ODE that never changes regardless of the time interval considered', isCorrect: false, misconceptionId: `${NUM_STIFF_ODE}:MC-3` },
       { text: "An ODE is permanently labeled stiff or non-stiff once classified, independent of which part of the solution trajectory is examined", isCorrect: false, misconceptionId: `${NUM_STIFF_ODE}:MC-3` },
     ],

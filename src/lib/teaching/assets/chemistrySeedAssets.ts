@@ -1132,8 +1132,8 @@ const EMR_PROBES: SeedProbe[] = [
     gradeBand: GradeBand.HIGH,
     stem: 'Calculate the frequency of light with wavelength 500 nm. (c = 3×10⁸ m/s)',
     choices: [
-      { text: '6×10¹⁴ Hz (ν = c/λ = 3×10⁸ / 500×10⁻⁹ = 6×10¹⁴)', isCorrect: true },
-      { text: '6×10⁵ Hz (forgot to convert nm to m: 3×10⁸ / 500 = 6×10⁵)', isCorrect: false, misconceptionId: `${EMR}:MC4` },
+      { text: '6×10¹⁴ Hz — ν = c/λ = 3×10⁸ / 500×10⁻⁹ = 6×10¹⁴', isCorrect: true },
+      { text: '6×10⁵ Hz — leaves the wavelength in nm: 3×10⁸ / 500 = 6×10⁵', isCorrect: false, misconceptionId: `${EMR}:MC4` },
     ],
     correctValue: '6×10¹⁴ Hz',
     difficulty: ProbeDifficulty.PROFICIENT,
@@ -2613,8 +2613,8 @@ const ENTH_PROBES: SeedProbe[] = [
     gradeBand: GradeBand.HIGH,
     stem: 'Given: ΔH°f[CO₂(g)] = −393 kJ/mol, ΔH°f[H₂O(l)] = −286 kJ/mol, ΔH°f[C₂H₆(g)] = −85 kJ/mol. Calculate ΔH° for C₂H₆ + 7/2 O₂ → 2CO₂ + 3H₂O.',
     choices: [
-      { text: '−1559 kJ/mol: [2(−393) + 3(−286)] − [(−85) + 0] = −786 − 858 + 85 = −1559', isCorrect: true },
-      { text: '−1644 kJ/mol: forgot that ΔH°f of reactant is subtracted, not added', isCorrect: false, misconceptionId: `${ENTH}:MC3` },
+      { text: '−1559 kJ/mol — products minus reactants: [2(−393) + 3(−286)] − [(−85) + 0] = −786 − 858 + 85 = −1559', isCorrect: true },
+      { text: '−1729 kJ/mol — adds ΔH°f of the reactant when it should be subtracted: −786 − 858 − 85 = −1729', isCorrect: false, misconceptionId: `${ENTH}:MC3` },
     ],
     correctValue: '−1559 kJ/mol',
     difficulty: ProbeDifficulty.PROFICIENT,

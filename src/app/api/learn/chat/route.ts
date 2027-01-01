@@ -13958,6 +13958,25 @@ CRITICAL: The [ASSESSMENT_RESULT ...] tag appears ONCE, at the very end, never m
           const { stripProseMultipleChoice } = await import('@/lib/teaching/proseMcqGuard')
           const prose = stripProseMultipleChoice(cleanText)
           if (prose.stripped) { cleanText = prose.text; done.push('prose-multiple-choice') }
+          // A problem set up but never asked (its question went with the strip above, or an earlier one): unfinishedProblem.ts.
+          const { dropUnfinishedProblem } = await import('@/lib/teaching/unfinishedProblem')
+          const unfinished = dropUnfinishedProblem(cleanText)
+          if (unfinished.dropped) {
+            done.push('unfinished-problem')
+            const { neutralLeadInFor: leadInUp } = await import('@/lib/teaching/gateAssessmentRenderer')
+            if (unfinished.text) cleanText = unfinished.text
+            else if (mcqHoisted) cleanText = leadInUp(mcqHoisted.question)
+            else {
+              const retryUp = await regenerateTeaching('unfinished-problem')
+              if (retryUp && !dropUnfinishedProblem(retryUp).dropped) cleanText = retryUp
+              else {
+                const { getKGNode: kgUp } = await import('@/lib/curriculum/knowledgeGraph')
+                const { conceptFallbackText: fallbackUp } = await import('@/lib/teaching/conceptFallback')
+                const nodeUp = resolvedConceptId ? kgUp(resolvedConceptId) : null
+                cleanText = nodeUp?.title && nodeUp.description ? fallbackUp(nodeUp.title, nodeUp.description) : "Good — let's keep going."
+              }
+            }
+          }
           const orphan = hy.dropOrphanConditionalOpener(cleanText)
           if (orphan.dropped) { cleanText = orphan.text; done.push('orphan-conditional') }
           const bal = hy.balanceMathDelimiters(cleanText)
@@ -13981,6 +14000,7 @@ CRITICAL: The [ASSESSMENT_RESULT ...] tag appears ONCE, at the very end, never m
           // defects: MATH-007/008, CHEM-007…145, BIO-009…041).
           try {
             const fc = await import('@/lib/teaching/factCheckPass')
+            const { isClaimChallenge: isPushbackFc } = await import('@/lib/teaching/claimChallengeGuard')
             const { getKGNode: kgFc } = await import('@/lib/curriculum/knowledgeGraph')
             const { splitVisualPointer: splitFc } = await import('@/lib/teaching/visual/visualAcknowledgement')
             const parts = splitFc(cleanText)
@@ -13990,13 +14010,19 @@ CRITICAL: The [ASSESSMENT_RESULT ...] tag appears ONCE, at the very end, never m
             // by sentence text and never touch a sentence with a number, so the
             // two passes cannot rewrite the same sentence.
             const gp = await import('@/lib/teaching/groundedProseCheck')
+            // The concept's authored texts, read once and only when a check needs them (shared by both passes, cached per instance).
+            const loadSourcesFc = async (): Promise<string[]> => {
+              if (!resolvedConceptId) return []
+              const { loadConceptSourceTexts, loadConceptSourceTextsCached } = await import('@/lib/teaching/assets/explanationMemory')
+              const key = { conceptId: resolvedConceptId, language: teachingLang }
+              return loadConceptSourceTextsCached(key, () => loadConceptSourceTexts({ conceptId: resolvedConceptId, language: teachingLang }))
+            }
             const groundedPromise = (async () => {
               if (teachingLang !== 'en' || !resolvedConceptId || !gp.needsGroundedCheck(parts.body, learnerAuthoredMessage)) {
                 return { edits: [] as import('@/lib/teaching/groundedProseCheck').GroundedEdit[], checked: false, reason: teachingLang !== 'en' ? 'not-english' : 'out-of-scope', rejected: [] as string[] }
               }
               const node = kgFc(resolvedConceptId)
-              const { loadConceptSourceTexts } = await import('@/lib/teaching/assets/explanationMemory')
-              const authoredSources = await loadConceptSourceTexts({ conceptId: resolvedConceptId, language: teachingLang })
+              const authoredSources = await loadSourcesFc()
               const sources = [...(node?.title && node.description ? [`${node.title}: ${node.description}`] : []), ...authoredSources]
               return gp.runGroundedProseCheck({
                 text: parts.body,
@@ -14018,6 +14044,21 @@ CRITICAL: The [ASSESSMENT_RESULT ...] tag appears ONCE, at the very end, never m
             const r = await fc.runFactCheckPass({
               text: parts.body,
               conceptTitle: resolvedConceptId ? (kgFc(resolvedConceptId)?.title ?? null) : null,
+              // 2027-01-01: a reply that explains a graded answer, answers a learner who pushes back, or says which of two things is
+              // bigger is checked even without a number, against the card just graded and the concept's authored texts.
+              force: fc.needsReasoningCheck(parts.body, {
+                gradedTurn: gradeForVerdict !== null,
+                learnerChallenges: gradeForVerdict === null && isPushbackFc(learnerAuthoredMessage),
+              }),
+              context: async () => {
+                const card = gradeForVerdict !== null ? pendingMcqHoisted : null
+                const right = card && typeof card.correctIndex === 'number' ? card.options[card.correctIndex] : null
+                const why = card && typeof card.correctIndex === 'number' ? card.rationales?.[card.correctIndex] : null
+                return {
+                  notes: [...(card && right ? [`Question just answered: ${card.question} Correct answer: ${right}${why ? ` — ${why}` : ''}`] : []), ...(await loadSourcesFc())],
+                  learnerMessage: gradeForVerdict === null ? learnerAuthoredMessage : null,
+                }
+              },
               ask: async (system, user) => {
                 llmCallCount++ // instrumentation only (check pass)
                 const routedFc = await routeAI([{ role: 'user', content: user }], system, country, 2048, teachingLang,

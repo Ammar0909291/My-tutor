@@ -40,12 +40,15 @@ cost of one Jacobian solve per step) — never a claim about formal accuracy ord
 STIFFNESS IS A LOCAL PROPERTY THAT EVOLVES ALONG THE TRAJECTORY — NEVER A FIXED GLOBAL LABEL: the
 Jacobian $J(t)=\partial f/\partial y(t)$, evaluated at the CURRENT solution $y(t)$, changes as
 $y(t)$ evolves in a nonlinear system — so the stiffness ratio changes too. In Robertson chemical
-kinetics, the intermediate species $y_2(t)$ PEAKS briefly then decays; during the peak, an
-eigenvalue has $|\text{Re}|\approx3\times10^7$; AFTER the peak, all eigenvalues are small.
-Believing stiffness is an intrinsic, FIXED property of the ODE regardless of the time interval
-misses that a problem can be extremely stiff during an initial transient and NON-stiff once that
-transient decays — a good adaptive stiff solver detects this and INCREASES $h$ automatically once
-the fast mode decays.
+kinetics, the fast eigenvalue is only about $-0.04$ at $t=0$. Within a hundredth of a second the
+intermediate $y_2(t)$ has built up and that eigenvalue is about $-2{,}200$; by $t=10^4$ it is about
+$-9{,}000$, although the solution itself changes ever more slowly. The problem starts NON-stiff,
+becomes stiff, and STAYS stiff after the initial transient is over. Two beliefs are wrong: that
+stiffness is a fixed property of the ODE for all time, and that it disappears once the transient has
+decayed. The fast eigenvalue is still present when the solution looks smooth, which is exactly when
+an explicit method is still held to tiny steps and an implicit solver can safely INCREASE $h$.
+(Corrected 2027-01-01: this entry said all eigenvalues are small after the peak; integrating the
+Robertson system gives the values above.)
 
 ## Mental Models
 - **"Stiff describes a specific eigenvalue-spread ratio, never a general synonym for 'hard' —
@@ -78,12 +81,12 @@ the fast mode decays.
 
 ### MC-3: STIFFNESS-IS-A-PROPERTY-OF-THE-EQUATION
 - **Surface form**: believes stiffness is an intrinsic, fixed property of the ODE regardless of
-  the time interval, not recognizing an ODE can be stiff during a fast transient and non-stiff
-  afterward.
+  the time interval, not recognizing that a nonlinear ODE's stiffness ratio can change by orders of
+  magnitude as the solution evolves.
 - **Birth type**: overgeneralization (Blueprint's own declared birth type — a textbook labels an
   ODE "stiff" or "non-stiff" as if it were a fixed, global property).
 - **Repair**: re-present the Robertson-kinetics example, confirming the stiffness ratio changes
-  dramatically as $y_2(t)$ peaks then decays.
+  dramatically once $y_2(t)$ has built up, and that it stays large afterwards.
 
 ## Misconceptions
 

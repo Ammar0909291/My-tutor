@@ -23,10 +23,13 @@
  * number 1-7, then s/p/d/f) followed by 1-2 occupancy digits is shown with a superscript occupancy.
  */
 
-const ACRONYMS = new Set([
+export const ACRONYMS = new Set([
   'HOMO', 'LUMO', 'VSEPR', 'CFSE', 'LFSE', 'NADH', 'NADPH', 'FADH', 'SATP', 'PTFE', 'HPLC', 'EDTA',
   'IUPAC', 'LCAO', 'HCFC', 'HDPE', 'LDPE', 'PETN', 'NIST', 'MSDS', 'BODMAS', 'PEMDAS',
   'HMBC', 'HSQC', 'HRMS', 'COSY', 'NOESY', 'DEPT', 'MALDI', 'ABAB', 'ABCABC', 'IUPAC',
+  // Live, 2027-01-01 (bio.immuno.immune-disorders): a card read "Aids, where the immune system fails". The list held chemistry only.
+  'AIDS', 'SCID', 'SARS', 'COVID', 'CRISPR', 'BLAST', 'GABA', 'NIPT', 'NREM', 'CTLA', 'GPCR', 'CTCF', 'NHEJ', 'SSRI', 'GWAS', 'NCBI',
+  'ANOVA', 'RREF', 'LIATE', 'BFGS', 'CPCTC', 'FANBOYS', 'NASA', 'CERN', 'LIGO', 'DRAM', 'IEEE', 'SQUID',
 ])
 /** Names the corpus writes in capitals for emphasis — shown as names, "BOYLE" -> "Boyle". */
 const NAMES = new Set([
@@ -47,7 +50,7 @@ const ROMAN_RE = /^[IVXLCDM]+$/
 
 export function lowerEmphasis(text: string): string {
   return text.replace(/(?<![\p{L}\p{N}])\p{Lu}{3,}(?![\p{L}\p{N}])/gu, (w, offset: number, whole: string) => {
-    if (ACRONYMS.has(w) || ROMAN_RE.test(w) || (FORMULA_RE.test(w) && w.length <= 6)) return w
+    if (ACRONYMS.has(w) || ROMAN_RE.test(w) || (FORMULA_RE.test(w) && w.length <= 6 && !SHORT_EMPHASIS.has(w))) return w
     if (NAMES.has(w)) return w[0] + w.slice(1).toLowerCase()
     if (w.length < 4 && !SHORT_EMPHASIS.has(w)) return w
     // Part of a formula or a code ("ATP-ase", "SN2", "NaCl") — leave it.

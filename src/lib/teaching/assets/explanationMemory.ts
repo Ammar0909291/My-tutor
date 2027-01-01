@@ -405,3 +405,26 @@ export async function loadConceptSourceTexts(input: { conceptId: string; languag
     return []
   }
 }
+
+/**
+ * The same texts, kept for ten minutes in this instance. The check pass reads them on most graded turns (2027-01-01), so an uncached read
+ * would repeat ~24 rows every turn (egress budget, docs/history/egress-incidents.md). An empty result is not kept: it may be a failed read.
+ */
+const SOURCE_TEXT_TTL_MS = 10 * 60 * 1000
+const SOURCE_TEXT_MAX_CONCEPTS = 50
+const sourceTextCache = new Map<string, { at: number; texts: string[] }>()
+export async function loadConceptSourceTextsCached(
+  input: { conceptId: string; language: string },
+  load: typeof loadConceptSourceTexts = loadConceptSourceTexts,
+  now: number = Date.now(),
+): Promise<string[]> {
+  const key = `${input.language}:${input.conceptId}`
+  const hit = sourceTextCache.get(key)
+  if (hit && now - hit.at < SOURCE_TEXT_TTL_MS) return hit.texts
+  const texts = await load(input)
+  if (texts.length > 0) {
+    if (sourceTextCache.size >= SOURCE_TEXT_MAX_CONCEPTS) sourceTextCache.delete(sourceTextCache.keys().next().value as string)
+    sourceTextCache.set(key, { at: now, texts })
+  }
+  return texts
+}

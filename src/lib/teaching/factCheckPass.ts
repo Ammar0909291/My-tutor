@@ -33,6 +33,25 @@ export function needsFactCheck(text: string): boolean {
   return false
 }
 
+/**
+ * A CLAIM ABOUT DIRECTION IS CHECKED TOO (2027-01-01, live one-concept-per-subject run).
+ *
+ * The trigger above needs a number or a formula, so these reached a learner unchecked:
+ *   physics   "the biceps pushes with a smaller force than the weight you're lifting" (MA below 1 means a LARGER one),
+ *             said in reply to a learner who had just stated it correctly;
+ *   maths     implicit Euler stays "on the lower side of the true solution" (it stays above).
+ * Both say which of two things is bigger, higher, faster … in plain words. Such a reply is checked when it compares two things, and
+ * always when it explains a graded answer or answers a learner who pushes back. Plain encouragement and definitions stay unchecked.
+ */
+const DIRECTION_RE = /\b(?:(?:small|larg|great|high|low|fast|slow|strong|weak|short|long|heavi|light|bigg|few)er|more|less)\b[^.!?\n]{0,80}\bthan\b|\b(?:increas|decreas|reduc|releas|absorb|ris|fall|gain|los)(?:e|es|ed|ing|s)\b|\b(?:above|below|lower side|upper side|opposite|reverses?)\b|\b(?:small(?:er)?|larger?|great(?:er)?|low(?:er)?|high(?:er)?)\s+(?:force|energy|pressure|speed|distance|charge|current|voltage|rate|temperature)\b/i
+export const DIRECTION_CHECK_MIN_CHARS = 120
+
+export function needsReasoningCheck(text: string, ctx: { gradedTurn: boolean; learnerChallenges: boolean }): boolean {
+  const t = (text ?? '').trim()
+  if (t.length < DIRECTION_CHECK_MIN_CHARS) return false
+  return ctx.gradedTurn || ctx.learnerChallenges || DIRECTION_RE.test(t)
+}
+
 export const FACT_CHECK_SYSTEM_PROMPT = [
   'You are a meticulous checker for a tutoring app. You receive one reply a tutor is about to send to a learner.',
   'Check it for clear errors only:',
@@ -41,6 +60,11 @@ export const FACT_CHECK_SYSTEM_PROMPT = [
   '- check every chemical equation is balanced and every formula/name is right;',
   '- check every stated fact, constant and order of magnitude against standard textbook values;',
   '- check that a word problem\'s equation matches its story (a discount is subtracted, etc.);',
+  '- check every statement about direction (bigger/smaller, above/below, gains/loses, releases/absorbs, cause/effect): work it',
+  '  out from the definitions, and for a ratio below or above 1 say to yourself which quantity is the larger one;',
+  '- check a formula written in words multiplies and divides the right quantities;',
+  '- if LESSON NOTES are given, they are reviewed and correct: the reply must agree with them;',
+  '- if the LEARNER\'S MESSAGE is given and the learner is right, the reply must agree with the learner and not say the opposite;',
   '- check the reply does not contradict itself.',
   'If there is NO clear error, answer with exactly: OK',
   'If there ARE errors, answer with the FULL corrected reply and nothing else: same language, same tone, same length and',
@@ -48,8 +72,14 @@ export const FACT_CHECK_SYSTEM_PROMPT = [
   'notes, headings, apologies or a question. Do not mention that anything was checked or corrected.',
 ].join('\n')
 
-export function buildFactCheckRequest(reply: string, conceptTitle: string | null): string {
-  return `${conceptTitle ? `Lesson topic: ${conceptTitle}\n\n` : ''}Reply to check:\n<<<\n${reply.trim()}\n>>>`
+export const FACT_CHECK_NOTES_MAX_CHARS = 6000
+
+export interface FactCheckContext { notes?: readonly string[]; learnerMessage?: string | null }
+
+export function buildFactCheckRequest(reply: string, conceptTitle: string | null, ctx: FactCheckContext = {}): string {
+  const notes = (ctx.notes ?? []).map((n) => n.trim()).filter(Boolean).join('\n').slice(0, FACT_CHECK_NOTES_MAX_CHARS)
+  const learner = (ctx.learnerMessage ?? '').trim().slice(0, 600)
+  return `${conceptTitle ? `Lesson topic: ${conceptTitle}\n\n` : ''}${notes ? `LESSON NOTES:\n${notes}\n\n` : ''}${learner ? `LEARNER'S MESSAGE:\n${learner}\n\n` : ''}Reply to check:\n<<<\n${reply.trim()}\n>>>`
 }
 
 /**
@@ -85,11 +115,17 @@ export async function runFactCheckPass(input: {
   conceptTitle: string | null
   ask: (system: string, user: string) => Promise<string | null>
   timeoutMs?: number
+  /** The caller's own reason to check a reply with no numbers in it (`needsReasoningCheck`). */
+  force?: boolean
+  context?: FactCheckContext | (() => Promise<FactCheckContext>)
 }): Promise<{ text: string; checked: boolean; corrected: boolean; reason: string }> {
-  if (!needsFactCheck(input.text)) return { text: input.text, checked: false, corrected: false, reason: 'nothing-to-check' }
+  if (!input.force && !needsFactCheck(input.text)) return { text: input.text, checked: false, corrected: false, reason: 'nothing-to-check' }
   try {
     const answer = await Promise.race([
-      input.ask(FACT_CHECK_SYSTEM_PROMPT, buildFactCheckRequest(input.text, input.conceptTitle)),
+      (async () => {
+        const ctx = typeof input.context === 'function' ? await input.context().catch(() => ({})) : input.context
+        return input.ask(FACT_CHECK_SYSTEM_PROMPT, buildFactCheckRequest(input.text, input.conceptTitle, ctx ?? {}))
+      })(),
       new Promise<null>((resolve) => setTimeout(() => resolve(null), input.timeoutMs ?? 7000)),
     ])
     if (answer === null) return { text: input.text, checked: false, corrected: false, reason: 'timeout-or-no-answer' }
@@ -110,4 +146,6 @@ export const WORKED_EXAMPLE_RULES =
   + 'data — say "about" for a rough value; make a word problem\'s equation match its story (a discount or coupon is '
   + 'subtracted); keep the same example from the first step to the last; never contradict a number you gave earlier; '
   // PHYS-010: fringe width β with screen distance D, later y = λL/d.
-  + 'keep the same symbol for the same quantity for the whole lesson.'
+  + 'keep the same symbol for the same quantity for the whole lesson. When the learner points out that something you said earlier was '
+  + 'wrong and they are right, start by saying so plainly ("You\'re right, I said that wrongly") and give the correct statement; '
+  + 'never present your own earlier mistake as a common slip that learners make.'
