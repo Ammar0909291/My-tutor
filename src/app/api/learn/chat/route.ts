@@ -556,6 +556,8 @@ async function handleChatTurn(req: Request, deadline: RouteDeadline): Promise<Re
     // node slug) to resolve "current lesson" — captured here without changing
     // LessonContext's shape or any existing consumer of it.
     let resolvedConceptId: string | null = null
+    // The concept's reviewed texts (2027-01-01): started as soon as the concept is known, used by the prompt and by the check pass.
+    let lessonNotesPromise: Promise<string[]> | null = null
 
     // P0 (Explanation Memory routing fix): the canonical Knowledge Graph is
     // the source of truth for concept resolution — it must be consulted
@@ -666,6 +668,11 @@ async function handleChatTurn(req: Request, deadline: RouteDeadline): Promise<Re
               .map((l) => l.order),
           }
           resolvedConceptId = currentLesson.topicSlug
+          const notesConceptId = resolvedConceptId
+          lessonNotesPromise = (async () => {
+            const { loadConceptSourceTexts, loadConceptSourceTextsCached } = await import('@/lib/teaching/assets/explanationMemory')
+            return loadConceptSourceTextsCached({ conceptId: notesConceptId, language: teachingLang }, () => loadConceptSourceTexts({ conceptId: notesConceptId, language: teachingLang }))
+          })().catch(() => [])
         }
       }
     } catch {
@@ -2400,6 +2407,9 @@ CRITICAL: The [ASSESSMENT_RESULT ...] tag appears ONCE, at the very end, never m
         systemPrompt += buildMcqInstruction({ atMasteryGate: gatePhaseNow })
         // Owner decision 2026-10-07: worked examples are computed and checked (factCheckPass.ts).
         systemPrompt += (await import('@/lib/teaching/factCheckPass')).WORKED_EXAMPLE_RULES
+        // 2027-01-01: the tutor writes with the reviewed explanation in front of it, not from memory (lessonNotes.ts).
+        const { buildLessonNotesBlock, notesWithin } = await import('@/lib/teaching/lessonNotes')
+        systemPrompt += buildLessonNotesBlock(await notesWithin(lessonNotesPromise))
         // CHEM-042 / CHEM-073: the lesson's syllabus line, taught part by part.
         try {
           const { getKGNode: kgScope } = await import('@/lib/curriculum/knowledgeGraph')
@@ -14012,10 +14022,8 @@ CRITICAL: The [ASSESSMENT_RESULT ...] tag appears ONCE, at the very end, never m
             const gp = await import('@/lib/teaching/groundedProseCheck')
             // The concept's authored texts, read once and only when a check needs them (shared by both passes, cached per instance).
             const loadSourcesFc = async (): Promise<string[]> => {
-              if (!resolvedConceptId) return []
-              const { loadConceptSourceTexts, loadConceptSourceTextsCached } = await import('@/lib/teaching/assets/explanationMemory')
-              const key = { conceptId: resolvedConceptId, language: teachingLang }
-              return loadConceptSourceTextsCached(key, () => loadConceptSourceTexts({ conceptId: resolvedConceptId, language: teachingLang }))
+              const { notesWithin } = await import('@/lib/teaching/lessonNotes')
+              return notesWithin(lessonNotesPromise)
             }
             const groundedPromise = (async () => {
               if (teachingLang !== 'en' || !resolvedConceptId || !gp.needsGroundedCheck(parts.body, learnerAuthoredMessage)) {

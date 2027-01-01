@@ -68,7 +68,8 @@ export const FACT_CHECK_SYSTEM_PROMPT = [
   '- check the reply does not contradict itself.',
   'If there is NO clear error, answer with exactly: OK',
   'If there ARE errors, answer with the FULL corrected reply and nothing else: same language, same tone, same length and',
-  'formatting, same example — change only what is wrong (and the steps that follow from it). Do not add a preamble,',
+  'formatting, same example — change only what is wrong (and the steps that follow from it). Only when the example itself shows',
+  'something the LESSON NOTES say is false, replace that example with the one from the notes. Do not add a preamble,',
   'notes, headings, apologies or a question. Do not mention that anything was checked or corrected.',
 ].join('\n')
 
@@ -86,7 +87,11 @@ export function buildFactCheckRequest(reply: string, conceptTitle: string | null
  * Read the checker's answer. Null = keep the original (no error found, or the
  * answer cannot be trusted as a corrected copy of the reply).
  */
-export function readFactCheckAnswer(original: string, answer: string | null | undefined): string | null {
+/** With reviewed notes the checker may replace a wrong example, so its copy may share fewer words with the reply. */
+export const KEPT_WORDS_MIN = 0.6
+export const KEPT_WORDS_MIN_WITH_NOTES = 0.4
+
+export function readFactCheckAnswer(original: string, answer: string | null | undefined, keptWordsMin: number = KEPT_WORDS_MIN): string | null {
   const a = (answer ?? '').trim()
   if (!a) return null
   if (/^ok\b[.!]?$/i.test(a) || /^ok\b/i.test(a) && a.length < 40) return null
@@ -104,7 +109,7 @@ export function readFactCheckAnswer(original: string, answer: string | null | un
   const orig = wordsOf(original)
   if (orig.size > 0) {
     const kept = Array.from(orig).filter((w) => wordsOf(corrected).has(w)).length
-    if (kept / orig.size < 0.6) return null
+    if (kept / orig.size < keptWordsMin) return null
   }
   return corrected
 }
@@ -121,15 +126,14 @@ export async function runFactCheckPass(input: {
 }): Promise<{ text: string; checked: boolean; corrected: boolean; reason: string }> {
   if (!input.force && !needsFactCheck(input.text)) return { text: input.text, checked: false, corrected: false, reason: 'nothing-to-check' }
   try {
+    // Read before the clock starts: a slow notes read must not use up the checker's own time and leave the reply unchecked.
+    const ctx: FactCheckContext = (typeof input.context === 'function' ? await input.context().catch(() => ({})) : input.context) ?? {}
     const answer = await Promise.race([
-      (async () => {
-        const ctx = typeof input.context === 'function' ? await input.context().catch(() => ({})) : input.context
-        return input.ask(FACT_CHECK_SYSTEM_PROMPT, buildFactCheckRequest(input.text, input.conceptTitle, ctx ?? {}))
-      })(),
+      input.ask(FACT_CHECK_SYSTEM_PROMPT, buildFactCheckRequest(input.text, input.conceptTitle, ctx)),
       new Promise<null>((resolve) => setTimeout(() => resolve(null), input.timeoutMs ?? 7000)),
     ])
     if (answer === null) return { text: input.text, checked: false, corrected: false, reason: 'timeout-or-no-answer' }
-    const corrected = readFactCheckAnswer(input.text, answer)
+    const corrected = readFactCheckAnswer(input.text, answer, (ctx.notes?.length ?? 0) > 0 ? KEPT_WORDS_MIN_WITH_NOTES : KEPT_WORDS_MIN)
     return corrected
       ? { text: corrected, checked: true, corrected: true, reason: 'corrected' }
       : { text: input.text, checked: true, corrected: false, reason: 'ok-or-untrusted' }

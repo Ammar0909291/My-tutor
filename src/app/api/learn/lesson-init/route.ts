@@ -387,6 +387,14 @@ export async function POST(req: Request) {
     // Derive country for LLM routing — same logic as route.ts
     const profileCountry = profile?.country ?? 'global'
     const country = teachingLanguage === 'ru' ? 'ru' : profileCountry
+    // The concept's reviewed texts, started early so the opening does not wait for them (lessonNotes.ts).
+    const openingNotesPromise: Promise<string[]> | null = topicSlug
+      ? (async () => {
+          const { loadConceptSourceTexts, loadConceptSourceTextsCached } = await import('@/lib/teaching/assets/explanationMemory')
+          return loadConceptSourceTextsCached({ conceptId: topicSlug, language: teachingLanguage }, () => loadConceptSourceTexts({ conceptId: topicSlug, language: teachingLanguage }))
+        })().catch(() => [])
+      : null
+    let openingNotes: string[] = []
 
     // Build lesson context from client-supplied data (already loaded by the
     // client from curriculum state, no extra DB query needed)
@@ -473,10 +481,15 @@ export async function POST(req: Request) {
     let llmCallCount = 0
     try {
       llmCallCount++
+      const { buildLessonNotesBlock, notesWithin } = await import('@/lib/teaching/lessonNotes')
+      openingNotes = await notesWithin(openingNotesPromise)
+      const openingNotesBlock = buildLessonNotesBlock(openingNotes)
       routed = await routeAI(
         [...historyMessages, { role: 'user', content: instruction }],
         // Owner decision 2026-10-07: worked examples are computed and checked.
         systemPrompt + (await import('@/lib/teaching/factCheckPass')).WORKED_EXAMPLE_RULES
+          // 2027-01-01: the opening is written with the reviewed explanation in view too (lessonNotes.ts).
+          + openingNotesBlock
           // CHEM-042 / CHEM-073: open on the lesson's own syllabus line.
           + (await (async () => {
             try {
@@ -591,6 +604,8 @@ export async function POST(req: Request) {
         const r = await fc.runFactCheckPass({
           text: routed.text,
           conceptTitle: lessonTitle ?? null,
+          force: fc.needsReasoningCheck(routed.text, { gradedTurn: false, learnerChallenges: false }),
+          context: { notes: openingNotes },
           ask: async (system, user) => {
             llmCallCount++
             const res = await routeAI([{ role: 'user', content: user }], system, country, 1200, teachingLanguage,

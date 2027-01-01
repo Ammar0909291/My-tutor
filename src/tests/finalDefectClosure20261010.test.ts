@@ -447,7 +447,10 @@ describe('Issue C — claims checked against the sources', () => {
     expect(at).toBeGreaterThan(0)
     const block = ROUTE.slice(at, ROUTE.indexOf("console.log('[grounded-prose-check] '", at) + 400)
     expect(block).toMatch(/teachingLang !== 'en'/)
-    expect(block).toMatch(/loadConceptSourceTexts\(\{ conceptId: resolvedConceptId/)
+    // Since 2027-01-01 one read per concept is shared with the prompt: started when the concept is known, awaited here.
+    expect(block).toMatch(/const authoredSources = await loadSourcesFc\(\)/)
+    expect(block).toMatch(/return notesWithin\(lessonNotesPromise\)/)
+    expect(ROUTE).toMatch(/const notesConceptId = resolvedConceptId\s+lessonNotesPromise = [\s\S]{0,260}loadConceptSourceTexts\(\{ conceptId: notesConceptId/)
     expect(block).toMatch(/const r = await fc\.runFactCheckPass/)
     expect(block).toMatch(/applyGroundedEdits\(checkedBody, g\.edits, hy\.isStubReply\)/)
     // inside the model-written-only hygiene block

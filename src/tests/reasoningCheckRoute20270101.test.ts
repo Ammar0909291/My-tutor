@@ -9,12 +9,16 @@ import { GROUNDED_CHECK_SYSTEM_PROMPT } from '@/lib/teaching/groundedProseCheck'
 
 const h = await vi.hoisted(async () => (await import('./support/turnHarness')).createHarness())
 const checker = vi.hoisted(() => ({ requests: [] as string[], answer: (_: string): string => 'OK' }))
+const tutorPrompts = vi.hoisted(() => ({ list: [] as string[] }))
 vi.mock('@/lib/auth', () => ({ auth: () => h.auth() }))
 vi.mock('@/lib/db/prisma', () => ({ prisma: h.prisma }))
 vi.mock('@/lib/rateLimit', () => ({ checkRateLimit: async () => ({ allowed: true }), rateLimitResponse: () => new Response('{}', { status: 429 }) }))
 vi.mock('@/lib/teaching/assets/explanationMemory', async (o) => ({
   ...(await o<Record<string, unknown>>()),
-  loadConceptSourceTexts: async () => ['Your forearm is a class-3 lever: the biceps pulls with about eight times the force your hand holds.'],
+  loadConceptSourceTexts: async () => [
+    'Your forearm is a class-3 lever: the biceps pulls with about eight times the force your hand holds.',
+    'Question: What is the MA of this crowbar? Correct answer: SIX-POINT-ZERO',
+  ],
 }))
 vi.mock('@/lib/ai/router', async (o) => ({
   ...(await o<Record<string, unknown>>()),
@@ -26,6 +30,7 @@ vi.mock('@/lib/ai/router', async (o) => ({
       checker.requests.push(request)
       return Promise.resolve({ text: checker.answer(request), provider: 'harness', finishReason: 'stop' })
     }
+    tutorPrompts.list.push(system)
     return h.routeAI(...a)
   },
 }))
@@ -45,6 +50,10 @@ describe('a wrong statement about which force is larger', () => {
     expect(checker.requests[0]).toContain(LEARNER)
     expect(text(t)).toContain('a larger force')
     expect(text(t)).not.toContain('a smaller force')
+    // The tutor wrote with the reviewed explanation in its prompt, and without the card's answer.
+    const prompt = tutorPrompts.list.find((p) => p.includes('REVIEWED LESSON NOTES'))
+    expect(prompt).toContain('about eight times the force your hand holds')
+    expect(tutorPrompts.list.join('\n')).not.toContain('SIX-POINT-ZERO')
   }, 120_000)
 })
 
