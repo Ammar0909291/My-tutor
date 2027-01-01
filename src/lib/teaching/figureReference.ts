@@ -1081,6 +1081,8 @@ const tight = (t: string): string => t
   .replace(/([a-z])_\{?([a-z0-9]{1,3})\}?/gi, '$1$2')
   .replace(/([a-z])\(([a-z0-9])\)/gi, '$1$2')
   .replace(/\s*([/=×·+*^−-])\s*/g, '$1')
+  // "v = 0.8 c" for the label "v = 0.8c": a number and its unit (phys.rel.length-contraction, 2027-01-01; the true line was removed).
+  .replace(/(\d)\s+(?=[a-zμω°%]{1,3}\b)/gi, '$1')
   // "stress (F / A)" for the label "stress F/A" (3cd4398f): brackets are
   // dropped on both sides, the words and symbols must still match.
   .replace(/[()]/g, ' ').replace(/\s+/g, ' ').trim()

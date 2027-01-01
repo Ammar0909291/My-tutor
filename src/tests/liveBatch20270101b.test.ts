@@ -4,9 +4,10 @@ import { readFileSync } from 'node:fs'
 import { resolveRequestedConceptId } from '@/lib/teaching/concept/requestedConcept'
 import { resolveVisualTarget } from '@/lib/teaching/visual/resolveVisualTarget'
 import { isSideTopicRejection } from '@/lib/teaching/visual/session'
+import { checkFigureClaims } from '@/lib/teaching/figureReference'
 import { asksForPractice, detectLearnerRequest, mentionsAVisualMedium } from '@/lib/teaching/masteryGate'
 import { vAffirm } from '@/lib/kernel/verifier/rules'
-import { runFactCheckPass, checkSettlesDispute } from '@/lib/teaching/factCheckPass'
+import { runFactCheckPass, checkSettlesDispute, FACT_CHECK_SYSTEM_PROMPT } from '@/lib/teaching/factCheckPass'
 import { neutraliseBlindLeadIn, neutralLeadInFor } from '@/lib/teaching/gateAssessmentRenderer'
 import { salvageNonQuestionSentences } from '@/lib/teaching/gateAssessment'
 import { withoutFigureSentences } from '@/lib/teaching/figureReference'
@@ -163,5 +164,27 @@ describe('asking for a question gets the question (third batch)', () => {
     for (const t of ['To find the theme:\n\n1. Identify one idea that returns.\n2. Write a sentence about it.', 'Scientists identify one gene at a time. That is slow.']) {
       expect(dropWrittenExercise(t, true).dropped, t).toBe(false)
     }
+  })
+})
+
+describe('fourth batch', () => {
+  it('"show me with real numbers" is not a request for a picture', () => {
+    for (const m of ['can you show me with real numbers what unbiased means?', 'show me a worked example', 'show me an example with numbers']) expect(detectLearnerRequest(m), m).not.toBe('diagram')
+    for (const m of ['show me', 'show me the number line', 'show me a picture with numbers', 'can you show me the orbit?']) expect(detectLearnerRequest(m), m).toBe('diagram')
+  })
+  it('a unit written with a space is still the label in the figure', () => {
+    const ev = { caption: 'Length contraction', text: ['at rest: L₀', 'moving: v = 0.8c', 'L = L₀/γ = 0.6 L₀'] }
+    const line = '- A red label “moving: v = 0.8 c” under the shorter rod.'
+    expect(checkFigureClaims(line, ev).removed).toEqual([])
+    expect(checkFigureClaims('- A red label “moving: v = 0.6 c” under the shorter rod.', ev).removed).toHaveLength(1)
+  })
+  it('"Your task: …" above a card goes, with the passage it is about', () => {
+    const r = dropWrittenExercise('Here’s a short passage you can revise:\n\n*“The new drug completely eliminates symptoms in all patients.”*\n\nYour task: rewrite this sentence using hedging language that matches the evidence.', true)
+    expect(r).toEqual({ text: '', dropped: true })
+    expect(dropWrittenExercise('Hedging matches claim to evidence.\n\nYour task: rewrite it.', true).text).toBe('Hedging matches claim to evidence.')
+    expect(dropWrittenExercise('Hedging matches claim to evidence.\n\nYour task: rewrite it.', false).dropped).toBe(false)
+  })
+  it('the checker is told not to let a known wrong idea through', () => {
+    expect(FACT_CHECK_SYSTEM_PROMPT).toContain('must not state that idea')
   })
 })

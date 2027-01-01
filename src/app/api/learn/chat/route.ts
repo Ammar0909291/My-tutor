@@ -5742,7 +5742,9 @@ CRITICAL: The [ASSESSMENT_RESULT ...] tag appears ONCE, at the very end, never m
       const practiceWithoutQuiz = turnIntent.wantsPractice && gateMcqHoisted === null
       // Nor with one (live batch, 2027-01-01): "next question please" got a stored 1,593-character note above the card, which also held
       // the card's answer. The card with its short lead-in is the reply.
-      const practiceWithQuiz = turnIntent.wantsPractice && gateMcqHoisted !== null
+      const practiceWithQuiz = turnIntent.wantsPractice
+        // … and the same when the card is one the learner has not answered yet, shown again (live, math.stats.estimator).
+        && (gateMcqHoisted !== null || (pendingMcqHoisted !== null && mcqGradeHoisted === null))
       if (practiceWithoutQuiz && assembled !== null && memoryFallbackReason === null) {
         memoryFallbackReason = 'Practice requested and no authored question attached'
       }

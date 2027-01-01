@@ -641,9 +641,12 @@ const MEDIUM_AS_VERB_RE = /\bpicture\s+(?:this|that)\b/i
  * can only mean "produce a visual", a bare "show me", or a medium noun inside
  * a request frame. Only this outranks a statement of confusion.
  */
+/** "can you show me with real numbers what unbiased means?" asks for a worked example; it was answered "I don't have a picture for this one" (live, 2027-01-01). */
+const SHOW_ME_WITH_NUMBERS_RE = /\bshow(?:ing)?\s+(?:me|us)\s+(?:(?:it|this|that)\s+)?(?:(?:with|using|in)\s+)?(?:(?:a|an|one|some|real|actual|simple|small|easy)\s+){0,3}(?:numbers?|values|numerical|worked\s+example|example\s+with\s+(?:\w+\s+)?numbers?|calculation)\b/i
+
 export function asksForAVisual(text: string): boolean {
   if (MEDIUM_AS_VERB_RE.test(text)) return false
-  return VISUAL_VERB_RE.test(text) || SHOW_ME_RE.test(text) || SHOW_ME_LOOKS_RE.test(text)
+  return VISUAL_VERB_RE.test(text) || (SHOW_ME_RE.test(text) && !SHOW_ME_WITH_NUMBERS_RE.test(text)) || SHOW_ME_LOOKS_RE.test(text)
     || MEDIUM_REQUEST_RE.test(text)
 }
 

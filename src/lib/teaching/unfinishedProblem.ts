@@ -64,6 +64,8 @@ export function dropDanglingSetup(text: string): { text: string; dropped: boolea
 const EXERCISE_RE = /(?:^|\n|(?<=[.!?:]\s))[^\S\n]*(?:\*\*)?(?:read|look\s+at|complete|rewrite|fill\s+in|study)\s+(?:the|this|each|these)\s+(?:following\s+)?(?:sentences?|paragraph|passage|text|blanks?|reactions?|equations?)\b[^.!?\n]{0,40}\b(?:and|then)\s+(?:decide|say|choose|find|identify|write|tell|name|pick)\b/i
 const EXERCISE_ANNOUNCE_RE = /(?:^|(?<=[.!?\n]\s*))[^.!?\n]*\b(?:here(?:['’]s|\s+is)|let['’]s\s+try)\b[^.!?\n]{0,80}\b(?:check|question|exercise|challenge|task|one)\b[^.!?\n]*[.!:]?\s*$/i
 
+const YOUR_TASK_RE = /(?:(?:^|\n)[^.!?\n]*\bhere(?:['’]s|\s+is)\s+(?:a|an|one)\b[^.!?\n]{0,80}:\s*\n+[^\n]{1,300}\n+)?(?:^|(?<=\n))[^\S\n]*\**your\s+(?:task|turn|job)\b\**\s*[:—–-][^\n]*(?:\n(?!\n)[^\n]*)*\s*$/i
+
 /** "Identify one plot point and one theme. Briefly name each.": a written task addressed to the learner, never a numbered step. */
 const WRITTEN_TASK_RE = /(?<=^|\n|(?<!\d)[.!?]\s)(?:now,?\s+)?(?:(?:think\s+of|pick|choose|take)\b[^.!?\n]{0,120}[.!]\s+)?(?:briefly\s+)?(?:identify|name|write|describe|list|state|explain|choose|pick)\s+(?:down\s+)?(?:one|two|three|a|an|your|any|in\s+your\s+own\s+words)\b[^?]*$/i
 
@@ -75,6 +77,10 @@ export function dropWrittenExercise(text: string, cardOnScreen: boolean): { text
     const at = src.trimEnd().lastIndexOf('\n\n') + 1
     const tail = WRITTEN_TASK_RE.exec(src.slice(at))
     if (tail && tail[0].length <= 320) { m = tail; m.index += at }
+  }
+  if (!m && cardOnScreen) {
+    // "Here's a short passage you can revise: “…” Your task: rewrite this sentence using …" (live, eng.composition.academic-writing-conventions).
+    m = YOUR_TASK_RE.exec(src)
   }
   if (!m) return { text: src, dropped: false }
   const head = src.slice(0, m.index).replace(EXERCISE_ANNOUNCE_RE, '').trim()

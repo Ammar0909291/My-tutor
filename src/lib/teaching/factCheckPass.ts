@@ -64,6 +64,8 @@ export const FACT_CHECK_SYSTEM_PROMPT = [
   '  out from the definitions, and for a ratio below or above 1 say to yourself which quantity is the larger one;',
   '- check a formula written in words multiplies and divides the right quantities;',
   '- if LESSON NOTES are given, they are reviewed and correct: the reply must agree with them;',
+  '- if the LESSON NOTES name a wrong idea learners have, the reply must not state that idea, even softly ("it only looks that way"',
+  '  for an effect the notes call real or measured);',
   '- if the LEARNER\'S MESSAGE is given and the learner is right, the reply must agree with the learner and not say the opposite;',
   '- check the reply does not contradict itself.',
   'If there is NO clear error, answer with exactly: OK',

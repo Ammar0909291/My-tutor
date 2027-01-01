@@ -585,3 +585,20 @@ Found and fixed in this round (same test file):
 13. A guess about what the card tests survived when a send-off followed it ("Take a look and give it a try."), and a written task above an unrelated card stayed.
 
 Open: a correct answer before the CHECK phase earns no credit and the learner is not told; two figure pointers in one reply (maths T1); the physics reply to "I want to try a question" repeated the turn before it.
+
+### Next batch (production `43310e60`) — 5 of 5 verified mastery
+
+`math.stats.estimator` (8), `phys.rel.length-contraction` (7), `chem.dblock.lanthanides` (7), `bio.neuro.sensory-transduction` (9),
+`eng.composition.academic-writing-conventions` (8). 50 replies. "can I try a question?" and "next question please" got the card with a short lead-in.
+
+Found and fixed:
+14. "can you show me with real numbers …" was read as a request for a picture and answered "I don't have a picture for this one".
+15. A true line about the figure was removed because the tutor wrote "0.8 c" and the label says "0.8c"; "three parts" was left with two.
+16. A stored note above a card the learner had not answered yet (the case fix 11 missed).
+17. "Your task: rewrite this sentence …" above an unrelated card.
+18. "the train only **looks** shorter" — a wrong idea the lesson notes name — passed the check. The checker is now told that a wrong idea named in the
+    notes must not be stated, even softly. This is an instruction to a model, so it lowers the chance and does not rule it out.
+
+Open: the tutor said IUPAC prefers "lanthanides" (it prefers "lanthanoids"); "does it matter for any real thing?" was answered with the definition again;
+closing questions that contain their own answer ("Does the figure show 0.8 c giving 0.6 L₀?"); two-option cards whose wrong option is "Nothing much"; correct
+answers on two-option cards do not count and the learner is not told.
