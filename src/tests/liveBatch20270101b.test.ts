@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { resolveRequestedConceptId } from '@/lib/teaching/concept/requestedConcept'
 import { resolveVisualTarget } from '@/lib/teaching/visual/resolveVisualTarget'
 import { isSideTopicRejection } from '@/lib/teaching/visual/session'
-import { detectLearnerRequest, mentionsAVisualMedium } from '@/lib/teaching/masteryGate'
+import { asksForPractice, detectLearnerRequest, mentionsAVisualMedium } from '@/lib/teaching/masteryGate'
 import { vAffirm } from '@/lib/kernel/verifier/rules'
 import { runFactCheckPass, checkSettlesDispute } from '@/lib/teaching/factCheckPass'
 import { neutraliseBlindLeadIn, neutralLeadInFor } from '@/lib/teaching/gateAssessmentRenderer'
@@ -132,5 +132,36 @@ describe('no broken ends', () => {
     expect(dropWrittenExercise(t, true)).toEqual({ text: '', dropped: true })
     expect(dropWrittenExercise(t, false).dropped).toBe(false)
     expect(dropWrittenExercise(`An idiom has a fixed wording. ${t}`, true).text).toBe('An idiom has a fixed wording.')
+  })
+})
+
+describe('asking for a question gets the question (third batch)', () => {
+  it('reads the ways learners ask', () => {
+    for (const m of ['ok can I try a question?', 'can you ask me one more question?', 'could we have another quick question', 'I want to try a question now', 'next question please']) {
+      expect(asksForPractice(m), m).toBe(true)
+    }
+    for (const m of ['can I ask a question?', 'can I ask you one more question about waves?', "don't ask me any more questions"]) expect(asksForPractice(m), m).toBe(false)
+  })
+  it('a card is never buried under a stored note', () => {
+    const src = readFileSync('src/app/api/learn/chat/route.ts', 'utf8')
+    const decisions = (src.match(/serveFromMemory = [^\n]*/g) ?? []).filter((d) => d.includes('assembled !== null'))
+    expect(decisions).toHaveLength(3)
+    for (const d of decisions) expect(d).toContain('!practiceWithQuiz')
+  })
+  it('"the main story" in a novel lesson is not a request for an example', () => {
+    expect(detectLearnerRequest('It gives contrast to the main story. Can I get another question?')).toBeNull()
+    expect(detectLearnerRequest('tell me a short story about it')).toBe('real_life_example')
+    expect(detectLearnerRequest('explain it with a story')).toBe('real_life_example')
+  })
+  it('a guess about the card goes together with its send-off', () => {
+    const q = 'Does a 95% confidence interval make the same claim as a credible interval?'
+    expect(neutraliseBlindLeadIn('Sure! Here’s a quick question that lets you apply the Bayesian update we just saw. Take a look and give it a try.', q)).toBe(`Sure! ${neutralLeadInFor(q)}`)
+  })
+  it('a written task above a card goes; steps and teaching stay', () => {
+    expect(dropWrittenExercise('Sure! Think of any novel you’ve read. Identify one specific event that moves the story forward (a plot point) and one broader idea. Briefly name each.', true).text).toBe('')
+    expect(dropWrittenExercise('Now, think of a novel you’ve read. Choose one subplot and explain how it supports the theme.', true).dropped).toBe(true)
+    for (const t of ['To find the theme:\n\n1. Identify one idea that returns.\n2. Write a sentence about it.', 'Scientists identify one gene at a time. That is slow.']) {
+      expect(dropWrittenExercise(t, true).dropped, t).toBe(false)
+    }
   })
 })

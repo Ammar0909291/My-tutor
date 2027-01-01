@@ -64,9 +64,18 @@ export function dropDanglingSetup(text: string): { text: string; dropped: boolea
 const EXERCISE_RE = /(?:^|\n|(?<=[.!?:]\s))[^\S\n]*(?:\*\*)?(?:read|look\s+at|complete|rewrite|fill\s+in|study)\s+(?:the|this|each|these)\s+(?:following\s+)?(?:sentences?|paragraph|passage|text|blanks?|reactions?|equations?)\b[^.!?\n]{0,40}\b(?:and|then)\s+(?:decide|say|choose|find|identify|write|tell|name|pick)\b/i
 const EXERCISE_ANNOUNCE_RE = /(?:^|(?<=[.!?\n]\s*))[^.!?\n]*\b(?:here(?:['’]s|\s+is)|let['’]s\s+try)\b[^.!?\n]{0,80}\b(?:check|question|exercise|challenge|task|one)\b[^.!?\n]*[.!:]?\s*$/i
 
+/** "Identify one plot point and one theme. Briefly name each.": a written task addressed to the learner, never a numbered step. */
+const WRITTEN_TASK_RE = /(?<=^|\n|(?<!\d)[.!?]\s)(?:now,?\s+)?(?:(?:think\s+of|pick|choose|take)\b[^.!?\n]{0,120}[.!]\s+)?(?:briefly\s+)?(?:identify|name|write|describe|list|state|explain|choose|pick)\s+(?:down\s+)?(?:one|two|three|a|an|your|any|in\s+your\s+own\s+words)\b[^?]*$/i
+
 export function dropWrittenExercise(text: string, cardOnScreen: boolean): { text: string; dropped: boolean } {
   const src = typeof text === 'string' ? text : ''
-  const m = cardOnScreen ? EXERCISE_RE.exec(src) : null
+  let m = cardOnScreen ? EXERCISE_RE.exec(src) : null
+  if (!m && cardOnScreen) {
+    // Only in the last paragraph, and only when nothing but the task follows.
+    const at = src.trimEnd().lastIndexOf('\n\n') + 1
+    const tail = WRITTEN_TASK_RE.exec(src.slice(at))
+    if (tail && tail[0].length <= 320) { m = tail; m.index += at }
+  }
   if (!m) return { text: src, dropped: false }
   const head = src.slice(0, m.index).replace(EXERCISE_ANNOUNCE_RE, '').trim()
   return { text: BARE_OPENER_RE.test(head) ? '' : head, dropped: true }

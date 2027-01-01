@@ -178,7 +178,9 @@ export function renderGateLeadIn(input: GateLeadInInput): string | null {
 }
 
 /** "now", "next", "let's", "you'll" … — the sentence points at what comes next. */
-const POINTS_FORWARD = /\b(?:now|next|let'?s|let me|you'?ll|below|beneath|coming up|time to|follows|following|upcoming)\b/i
+const POINTS_FORWARD = /\b(?:now|next|let'?s|let me|you'?ll|below|beneath|coming up|time to|follows|following|upcoming|here'?s|here is)\b/i
+/** A short send-off after the announcement. */
+const READY_FILLER = /^(?:take a (?:look|moment)|give it a (?:try|go|shot)|have a (?:look|go)|take your time|good luck|ready)\b[^.!?]{0,60}[.!]+$/i
 /** … and what comes next is an assessment. */
 const ANNOUNCES_ASSESSMENT =
   /\b(?:question|check|quiz|test(?:s|ed|ing)?|try|problem|exercise|see (?:if|whether|how well)|your turn|put (?:it|this) to)\b/i
@@ -202,9 +204,13 @@ export function neutraliseBlindLeadIn(text: string, question: string): string {
   // (live batch, 2027-01-01, eng.vocab.idioms).
   const sentences = body.match(/[^.!?]+(?:[.!?]+["'\u201d\u2019)\]*_]*|$)/g)
   if (!sentences || sentences.length === 0) return text
-  const last = sentences[sentences.length - 1]
+  // "… a question that lets you apply the update we just saw. Take a look and give it a try." — the filler after the announcement goes
+  // with it, or the guess about the topic stays (live batch, 2027-01-01: the card was about something else).
+  let from = sentences.length - 1
+  while (from > 0 && READY_FILLER.test(sentences[from].trim())) from--
+  const last = sentences.slice(from).join('')
   const lastTrimmed = last.trim()
-  if (lastTrimmed.includes('?') || lastTrimmed.length > 200) return text
+  if (lastTrimmed.includes('?') || lastTrimmed.length > 260) return text
   // Models write "let’s" (U+2019) as often as "let's"; read both the same.
   const plain = lastTrimmed.replace(/[\u2018\u2019]/g, "'")
   if (!POINTS_FORWARD.test(plain) || !ANNOUNCES_ASSESSMENT.test(plain)) return text

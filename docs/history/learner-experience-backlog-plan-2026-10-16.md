@@ -565,3 +565,23 @@ Fixed, each pinned in `src/tests/liveBatch20270101b.test.ts`:
 9. The WKB lesson never stated the 1/√p height factor, and the opener left it out: one worked example added from the blueprint (new seed row, so the bootstrap creates it).
 
 Open: long openers (up to 2,643 characters); two-option cards giving no check credit without saying so; near-identical WKB validity cards; the Bayesian figure uses a Beta(5,5) coin while the lesson talks of Beta(6,4) candies.
+
+### Re-run after the fixes (production `1a2f5257`) — 5 of 5 verified mastery
+
+Replay of the two failed lessons plus three new ones, 53 replies.
+
+| Concept | Before | After |
+| --- | --- | --- |
+| `math.stats.bayesian-inference` | not reached, 5 turns on a number line | verified, 11 turns |
+| `phys.qm.wkb-approximation` | locked out | verified, 10 turns; both disputes settled by the check (`unresolved: false, check: 'ok'`) |
+| `chem.thermo.entropy` | new | verified, 9 turns |
+| `bio.biotech.crispr-genome-editing` | new | verified, 10 turns |
+| `eng.literature.novel-study` | new | verified, 12 turns |
+
+Found and fixed in this round (same test file):
+10. "can I try a question?", "I want to try a question" and "can you ask me one more question?" were not read as practice requests; the last got a question the model made up.
+11. "next question please" got a stored note (1,593 characters) above the card, with the card's answer in it. With a card attached the short lead-in is now the reply.
+12. "the main story" in a novel lesson was read as a request for a real-life example.
+13. A guess about what the card tests survived when a send-off followed it ("Take a look and give it a try."), and a written task above an unrelated card stayed.
+
+Open: a correct answer before the CHECK phase earns no credit and the learner is not told; two figure pointers in one reply (maths T1); the physics reply to "I want to try a question" repeated the turn before it.

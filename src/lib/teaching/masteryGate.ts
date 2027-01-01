@@ -744,7 +744,8 @@ export function requestedVisualForm(text: string): RequestedVisualForm | null {
   return null
 }
 
-const EXAMPLE_RE = /\b(real[\s-]?life|real[\s-]?world|example|application|story|use\s+case|everyday)\b/i
+// "story" counts only when it is asked for: "it gives contrast to the main story" in a novel lesson is about the lesson (live, 2027-01-01).
+const EXAMPLE_RE = /\b(real[\s-]?life|real[\s-]?world|example|application|(?:tell|give|show|share|write)\s+(?:me\s+|us\s+)?(?:\w+\s+){0,3}story|(?:with|as|like|in)\s+a\s+(?:\w+\s+)?story|story\s+(?:please|pls|example|(?:would|might|will|could)\s+help)|use\s+case|everyday)\b/i
 /**
  * "I DIDN'T UNDERSTAND — SAY IT ANOTHER WAY."
  *
@@ -1001,6 +1002,10 @@ const PRACTICE_REQUEST_RE: readonly RegExp[] = [
   // asking five times got five more "favourite physics facts". Same intent as
   // "quiz me" / "give me a question", in the words learners use.
   /\b(?:next|another|new)\s+question\b/i,
+  // Live batch, 2027-01-01: "ok can I try a question?" (every subject) and "can you ask me one more question?" matched nothing, so the
+  // second was answered with a question the model made up. "can I ask a question?" is the learner's own question and has no "me"/"try".
+  /\b(?:(?:can|could|may|shall)\s+(?:i|we)|i\s+(?:want|wanna|would\s+like)(?:\s+to)?|i'?d\s+like(?:\s+to)?)\s+(?:please\s+)?(?:try|have|get|do|answer|see|take)\s+(?:(?:a|an|one|another|some|more|the|next|quick|practi[cs]e|quiz)\s+){1,3}(?:question|problem|exercise)s?\b/i,
+  /\bask\s+(?:me|us)\s+(?:(?:a|an|one|another|some|more|the|next|quick|practi[cs]e|quiz)\s+){1,3}(?:question|problem)s?\b/i,
   /\bcheck\s+(?:me|my\s+understanding)\b/i,
   // Issue B (2026-10-10): "test my understanding", "test my knowledge", "give
   // me a quiz", "can I have a quiz" — the request forms the campaign names.

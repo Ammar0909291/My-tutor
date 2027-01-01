@@ -5740,10 +5740,13 @@ CRITICAL: The [ASSESSMENT_RESULT ...] tag appears ONCE, at the very end, never m
       // authored quiz attached, the model answers — its own question at a
       // non-gate phase cannot touch mastery (inventedProbeGuard).
       const practiceWithoutQuiz = turnIntent.wantsPractice && gateMcqHoisted === null
+      // Nor with one (live batch, 2027-01-01): "next question please" got a stored 1,593-character note above the card, which also held
+      // the card's answer. The card with its short lead-in is the reply.
+      const practiceWithQuiz = turnIntent.wantsPractice && gateMcqHoisted !== null
       if (practiceWithoutQuiz && assembled !== null && memoryFallbackReason === null) {
         memoryFallbackReason = 'Practice requested and no authored question attached'
       }
-      let serveFromMemory = assembled !== null && !answersPendingQuestion && !readinessAtGate && !answersProse && !ackToQuestion && !learnerNeedsReply && !practiceWithoutQuiz
+      let serveFromMemory = assembled !== null && !answersPendingQuestion && !readinessAtGate && !answersProse && !ackToQuestion && !learnerNeedsReply && !practiceWithoutQuiz && !practiceWithQuiz
       let serveLessonComplete = false
       let dispatchPlanHoisted: import('@/lib/understanding/dispatcher').DispatchPlan | null = null
       try {
@@ -5756,7 +5759,7 @@ CRITICAL: The [ASSESSMENT_RESULT ...] tag appears ONCE, at the very end, never m
             ` mode=${brainRuntimeActive ? 'ACTIVE' : 'shadow'}`
           )
           if (brainRuntimeActive) {
-            serveFromMemory = dispatchPlanHoisted.executor === 'EXPLANATION_MEMORY' && assembled !== null && !answersPendingQuestion && !readinessAtGate && !answersProse && !ackToQuestion && !learnerNeedsReply && !practiceWithoutQuiz
+            serveFromMemory = dispatchPlanHoisted.executor === 'EXPLANATION_MEMORY' && assembled !== null && !answersPendingQuestion && !readinessAtGate && !answersProse && !ackToQuestion && !learnerNeedsReply && !practiceWithoutQuiz && !practiceWithQuiz
             // P13: the plan — not this route — decides that no provider is
             // needed. Acting on plan.executor is the SAME pattern as
             // serveFromMemory above, not a bypass of the engine.
@@ -5807,7 +5810,7 @@ CRITICAL: The [ASSESSMENT_RESULT ...] tag appears ONCE, at the very end, never m
         recordDispatch(dispatchPlanHoisted, brainRuntimeActive)
       } catch (err) {
         console.warn('[learn/chat] dispatcher skipped (legacy serving choice retained):', err)
-        serveFromMemory = assembled !== null && !answersPendingQuestion && !readinessAtGate && !answersProse && !ackToQuestion && !learnerNeedsReply && !practiceWithoutQuiz
+        serveFromMemory = assembled !== null && !answersPendingQuestion && !readinessAtGate && !answersProse && !ackToQuestion && !learnerNeedsReply && !practiceWithoutQuiz && !practiceWithQuiz
       }
 
       // Conversation Decision — standalone block for turns where the Brain
@@ -14414,6 +14417,16 @@ CRITICAL: The [ASSESSMENT_RESULT ...] tag appears ONCE, at the very end, never m
         try {
           const { quizRequestNotice } = await import('@/lib/teaching/quizRequest')
           const { getKGNode } = await import('@/lib/curriculum/knowledgeGraph')
+          // "… so here is the idea instead" must be followed by the idea, not by a problem that is never asked: a rewrite later than the
+          // hygiene block can bring one back.
+          if (!servedMcq) {
+            const unasked = (await import('@/lib/teaching/unfinishedProblem')).dropUnfinishedProblem(cleanText)
+            if (unasked.dropped) {
+              const node = resolvedConceptId ? getKGNode(resolvedConceptId) : null
+              cleanText = unasked.text || (node?.title && node.description
+                ? (await import('@/lib/teaching/conceptFallback')).conceptFallbackText(node.title, node.description) : '')
+            }
+          }
           const notice = quizRequestNotice({
             cardAttached: Boolean(servedMcq),
             cardIsTheUnansweredOne: Boolean(servedMcq) && pendingMcqHoisted !== null && mcqGradeHoisted === null
