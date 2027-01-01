@@ -80,6 +80,18 @@ export function learnerMessageNeedsModelReply(
   return contentWordCount(m) >= MIN_CONTENT_WORDS
 }
 
+/**
+ * IS "GIVE ME A QUESTION" ALL THE LEARNER SAID? (live, 2027-01-01, eng.composition.style-voice-and-tone and others)
+ *
+ * With a card attached, the card is the whole answer. The model wrote around it anyway: a passage to revise, a figure to look at, the last
+ * explanation once more. Anything besides the request ("explain it first, then ask me", "why? give me a question") keeps the model's reply.
+ */
+export function asksOnlyForAQuestion(message: string): boolean {
+  const m = (message ?? '').trim()
+  if (!m || !asksForPractice(m) || otherSentenceHasContent(m)) return false
+  return m.split(/\s+/).length <= 12 && !/\b(?:explain|why|how|what|but|first|then|before|after|because|picture|diagram|example|don'?t|wrong)\b/i.test(m)
+}
+
 /** Does any sentence OTHER than the practice request carry content of its own? */
 function otherSentenceHasContent(message: string): boolean {
   const sentences = message.split(/(?<=[.!?])\s+|\n+/).map((x) => x.trim()).filter(Boolean)

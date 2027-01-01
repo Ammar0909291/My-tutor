@@ -33,7 +33,9 @@ async function cardTurn(): Promise<TurnResult | null> {
     h.state.messages = []; h.state.snapshot = {}
     const res = await driveTurns(h, POST, [
       { learnerSays: 'ok', modelReplies: 'Momentum is mass times velocity. In a collision the total momentum stays the same.' },
-      { learnerSays: 'quiz me', modelReplies: QUIZ_REPLY },
+      // Not a bare "quiz me": since 2027-01-01 that gets the card and one line only (`asksOnlyForAQuestion`), so the model's text this
+      // stage works on would never be served.
+      { learnerSays: 'The two carts move together after they stick. Quiz me', modelReplies: QUIZ_REPLY },
     ] as never, LANE)
     if (mcqOf(res[1])) return res[1]
   }

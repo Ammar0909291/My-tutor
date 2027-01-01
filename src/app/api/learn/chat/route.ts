@@ -14418,6 +14418,12 @@ CRITICAL: The [ASSESSMENT_RESULT ...] tag appears ONCE, at the very end, never m
       if (turnIntent.wantsPractice && !serveLessonComplete && !lessonCompletionHoisted && provider !== 'degraded') {
         try {
           const { quizRequestNotice } = await import('@/lib/teaching/quizRequest')
+          // The card is the whole answer to a bare "give me a question": a one-line lead-in, nothing of the model's above it.
+          if (servedMcq && mcqGradeHoisted === null && teachingLang === 'en'
+            && (await import('@/lib/teaching/learnerEngagement')).asksOnlyForAQuestion(message)) {
+            const again = pendingMcqHoisted !== null && servedMcq.question === pendingMcqHoisted.question
+            cleanText = again ? '' : (await import('@/lib/teaching/gateAssessmentRenderer')).neutralLeadInFor(servedMcq.question)
+          }
           const { getKGNode } = await import('@/lib/curriculum/knowledgeGraph')
           // "… so here is the idea instead" must be followed by the idea, not by a problem that is never asked: a rewrite later than the
           // hygiene block can bring one back.

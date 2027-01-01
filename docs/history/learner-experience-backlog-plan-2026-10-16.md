@@ -602,3 +602,8 @@ Found and fixed:
 Open: the tutor said IUPAC prefers "lanthanides" (it prefers "lanthanoids"); "does it matter for any real thing?" was answered with the definition again;
 closing questions that contain their own answer ("Does the figure show 0.8 c giving 0.6 L₀?"); two-option cards whose wrong option is "Nothing much"; correct
 answers on two-option cards do not count and the learner is not told.
+
+Replay on `7594b572` (fresh lessons: cohomology, time dilation, style/voice/tone): 14 and 18 confirmed. The model still wrote leftovers above the card on a
+bare request ("Here's a short sentence for you to work with: …"), so:
+19. When asking for a question is all the learner said and a card is attached, the reply is the card with one line above it (`asksOnlyForAQuestion`).
+Open: the `phys.rel.time-dilation` card "A train moves at 100 m/s" has an unfinished calculation as its wrong option.

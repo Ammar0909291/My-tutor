@@ -5,6 +5,7 @@ import { resolveRequestedConceptId } from '@/lib/teaching/concept/requestedConce
 import { resolveVisualTarget } from '@/lib/teaching/visual/resolveVisualTarget'
 import { isSideTopicRejection } from '@/lib/teaching/visual/session'
 import { checkFigureClaims } from '@/lib/teaching/figureReference'
+import { asksOnlyForAQuestion } from '@/lib/teaching/learnerEngagement'
 import { asksForPractice, detectLearnerRequest, mentionsAVisualMedium } from '@/lib/teaching/masteryGate'
 import { vAffirm } from '@/lib/kernel/verifier/rules'
 import { runFactCheckPass, checkSettlesDispute, FACT_CHECK_SYSTEM_PROMPT } from '@/lib/teaching/factCheckPass'
@@ -186,5 +187,19 @@ describe('fourth batch', () => {
   })
   it('the checker is told not to let a known wrong idea through', () => {
     expect(FACT_CHECK_SYSTEM_PROMPT).toContain('must not state that idea')
+  })
+})
+
+describe('a bare request for a question gets the card and one line', () => {
+  it('only when the request is all the learner said', () => {
+    for (const m of ['can i get a practice question', 'next question please', 'ok can I try a question?', 'quiz me']) expect(asksOnlyForAQuestion(m), m).toBe(true)
+    for (const m of ['explain it again and then give me a question', 'I think it is heavier. Can you quiz me?', 'why is that? give me a question', 'what is a clause?', "don't ask me a question"]) {
+      expect(asksOnlyForAQuestion(m), m).toBe(false)
+    }
+  })
+  it('the route applies it before the quiz notice', () => {
+    const src = readFileSync('src/app/api/learn/chat/route.ts', 'utf8')
+    expect(src.indexOf('.asksOnlyForAQuestion(message)')).toBeGreaterThan(0)
+    expect(src.indexOf('.asksOnlyForAQuestion(message)')).toBeLessThan(src.indexOf('const notice = quizRequestNotice({'))
   })
 })
