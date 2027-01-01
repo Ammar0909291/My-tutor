@@ -198,7 +198,9 @@ const ANNOUNCES_ASSESSMENT =
 export function neutraliseBlindLeadIn(text: string, question: string): string {
   if (typeof text !== 'string' || !text.trim()) return text
   const body = text.trimEnd()
-  const sentences = body.match(/[^.!?]+(?:[.!?]+|$)/g)
+  // A closing quote or bracket belongs to the sentence before it: `… “on the same page.” Now I'll ask …` lost its ” and the space
+  // (live batch, 2027-01-01, eng.vocab.idioms).
+  const sentences = body.match(/[^.!?]+(?:[.!?]+["'\u201d\u2019)\]*_]*|$)/g)
   if (!sentences || sentences.length === 0) return text
   const last = sentences[sentences.length - 1]
   const lastTrimmed = last.trim()
@@ -209,7 +211,7 @@ export function neutraliseBlindLeadIn(text: string, question: string): string {
   const frame = neutralLeadInFor(question)
   const head = body.slice(0, body.length - last.length)
   const lead = last.slice(0, last.length - last.trimStart().length)
-  return head + lead + frame
+  return head + (lead || (head ? ' ' : '')) + frame
 }
 
 /** The neutral, topic-free bridge for a question: same question → same frame. */

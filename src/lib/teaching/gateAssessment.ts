@@ -55,6 +55,7 @@
  * read as one rather than be papered over with a server-invented question.
  */
 
+import { keepSentences } from '@/lib/text/rejoinSentences'
 import { lowerEmphasis } from './authoredProseForLearner'
 import { stripAuthoringLabel, containsOptionList, OPTION_LINE_RE } from './gateProbeContract'
 import { hasProseMultipleChoice } from './proseMcqGuard'
@@ -1019,6 +1020,10 @@ export function replyIsOnlyAQuestion(text: string): boolean {
   }
 }
 
+const LIST_OPENER_RE = /^(?:[-*•]|\d{1,2}[.)]|\(?[A-D][).])\s+\S/
+/** A whole sentence in italics ("*She decided to **bite the bullet** and finish the exam.*"): material for the question, not teaching. */
+const QUOTED_EXAMPLE_RE = /^\*(?!\*)[^\n]+(?<!\*)\*$|^_[^\n]+_$/
+
 /**
  * SENTENCE-LEVEL SALVAGE: keep the statements when the question shares a
  * paragraph with real teaching.
@@ -1037,8 +1042,21 @@ export function replyIsOnlyAQuestion(text: string): boolean {
  */
 export function salvageNonQuestionSentences(text: string): string {
   const sentences = text.split(/(?<=[.!?])\s+/)
-  const statements = sentences.filter((x) => x.trim().length > 0 && !x.trim().endsWith('?'))
-  const rebuilt = statements.join(' ').trim()
+  // An option list left behind by its question ("… which label marks the turning points? - “V(x)” - “turning points”") goes with it, and so
+  // does an example sentence that was only there to be asked about ("*She decided to bite the bullet.*") — live batch, 2027-01-01.
+  const isQuestion = (x: string): boolean => /\?["'”’)\]*_]*$/.test(x.trim())
+  const keep = sentences.map((x) => x.trim().length > 0 && !isQuestion(x))
+  for (let i = 1; i < sentences.length; i++) {
+    if (isQuestion(sentences[i - 1]) && LIST_OPENER_RE.test(sentences[i].trim()) && !/[.!]["'”’)\]*_]*$/.test(sentences[i].trim())) keep[i] = false
+  }
+  if (sentences.some(isQuestion)) {
+    for (let i = sentences.length - 1; i > 0; i--) {
+      if (!keep[i]) continue
+      if (!QUOTED_EXAMPLE_RE.test(sentences[i].trim())) break
+      keep[i] = false
+    }
+  }
+  const rebuilt = keepSentences(text, sentences, (_, i) => keep[i])
   return rebuilt.length >= 60 ? rebuilt : ''
 }
 
@@ -1336,7 +1354,7 @@ function trimTrailingQuestions(paragraph: string): string {
   // everyday situation.") is not teaching once its scenario is gone.
   if (kept.length !== beforeScenario && kept.length < 2) return ''
 
-  const remainder = kept.join(' ').trim()
+  const remainder = keepSentences(paragraph, sentences, (_, i) => i < kept.length)
   // Anything answerable still in there means the question was not merely
   // trailing; fall back to the original all-or-nothing behaviour.
   if (remainder.length === 0 || askedAnswerableQuestion(remainder)) return ''
@@ -1526,7 +1544,7 @@ export function dropDeferredPracticeOffer(text: string, cardAttached: boolean): 
   const paragraphs = t.split(/\n{2,}/)
   const out = paragraphs.map((para) => {
     const sentences = para.split(/(?<=[.!?])\s+/)
-    return sentences.filter((s) => !DEFERS_PRACTICE.test(s.trim()) && !ASKS_WHAT_NEXT.test(s.trim()) && !PAUSES_THE_QUIZ.test(s.trim())).join(' ')
+    return keepSentences(para, sentences, (s) => !DEFERS_PRACTICE.test(s.trim()) && !ASKS_WHAT_NEXT.test(s.trim()) && !PAUSES_THE_QUIZ.test(s.trim()))
   }).filter((p) => p.trim().length > 0).join('\n\n').trim()
   return out.length > 0 ? out : t
 }
@@ -1538,11 +1556,7 @@ export function dropSentencesPointingAtMissingOptions(text: string): string {
   // "…behaves, pick the best answer: Let me know…" loses both halves of the
   // promise but keeps the teaching before it.
   const parts = t.split(/(?<=[.!?])\s+|(?<=:)\s+(?=[A-Z])/)
-  const kept: string[] = []
-  for (const part of parts) {
-    if (!POINTS_AT_MISSING_OPTIONS.test(part)) kept.push(part)
-  }
-  return kept.join(' ').replace(/\s+([.!?])/g, '$1').trim()
+  return keepSentences(t, parts, (part) => !POINTS_AT_MISSING_OPTIONS.test(part)).replace(/\s+([.!?])/g, '$1').trim()
 }
 
 /**
@@ -1616,7 +1630,7 @@ export function dropUndeliveredCheckAnnouncements(text: string): string {
     const kept = sentences.filter((s) => !announcesACheck(s.trim()))
     if (kept.length === sentences.length) return p
     dropped = true
-    return kept.join(' ').trim()
+    return keepSentences(p, sentences, (s) => !announcesACheck(s.trim()))
   })
   // Untouched text is returned byte-identical — paragraph breaks included.
   if (!dropped) return t

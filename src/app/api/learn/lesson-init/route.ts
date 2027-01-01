@@ -503,6 +503,7 @@ export async function POST(req: Request) {
         teachingLanguage,
         { userId, subject: learnSession.subject.slug },
       )
+      routed.text = (await import('@/lib/teaching/cutOffReply')).dropCutOffTail(routed.text, routed.finishReason)
       // BACKSTOP — a lesson opening that refuses to open the lesson is not
       // served. buildLessonOpeningOverride is a prompt instruction, so it
       // lowers this rate without removing it: measured 1 in 12 openings

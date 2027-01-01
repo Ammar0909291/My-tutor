@@ -274,6 +274,10 @@ const SIDE_TOPIC_REJECTION_RE = new RegExp([
   String.raw`\bno\s+(?:more\s+)?\w+\s*(?:please|pls|!)`,
   String.raw`\bi\s+only\s+want\b`,
   String.raw`\bi\s+(?:ask|asked)\s+(?:about|for)\b`,
+  // 2027-01-01, math.stats.bayesian-inference, held on a number line: "why are we talking about a number line? my lesson is …".
+  String.raw`\bwhy\s+(?:are|r)\s+(?:we|you|u)\s+(?:talking|teaching|learning|doing|asking|showing)\b`,
+  String.raw`\bmy\s+(?:lesson|topic)\s+is\b`,
+  String.raw`\b(?:this|that|it)(?:'s|\s+is)\s+not\s+(?:about\s+)?(?:my|what\s+i|the)\s+(?:lesson|topic|ask\w*|question)\b`,
 ].join('|'), 'i')
 
 /** Did the learner refuse the side topic currently being taught? */

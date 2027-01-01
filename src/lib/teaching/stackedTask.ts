@@ -20,6 +20,8 @@
  * Pure and total.
  */
 
+import { keepSentences } from '@/lib/text/rejoinSentences'
+
 const TASK_VERBS = ['draw', 'sketch', 'identify', 'determine', 'calculate', 'compute', 'predict', 'explain', 'compare', 'show', 'find', 'decide', 'work out', 'label', 'derive', 'write']
 const LEAD_WORD = /^(?:looking at|using|based on|given|from|with|after studying|now that you have seen)\b/i
 const VERB_ALT = TASK_VERBS.join('|')
@@ -35,10 +37,10 @@ export const isStackedTask = (sentence: string): boolean => startsWithTask(sente
 
 export function dropStackedTasks(text: string): { text: string; dropped: string[] } {
   const dropped: string[] = []
-  const paragraphs = (typeof text === 'string' ? text : '').split(/\n{2,}/).map((para) => para.split(/(?<=[.!?])\s+(?=\S)/).filter((s) => {
+  const paragraphs = (typeof text === 'string' ? text : '').split(/\n{2,}/).map((para) => keepSentences(para, para.split(/(?<=[.!?])\s+(?=\S)/), (s) => {
     if (isStackedTask(s)) { dropped.push(s); return false }
     return true
-  }).join(' ').trim())
+  }))
   if (dropped.length === 0) return { text, dropped }
   return { text: paragraphs.filter((p) => p.length > 0).join('\n\n'), dropped }
 }

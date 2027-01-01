@@ -54,6 +54,7 @@
  * It fires ONLY when no figure is attached. With a figure present the reference
  * is true and is left exactly as written.
  */
+import { keepSentences, rejoinSentences } from '@/lib/text/rejoinSentences'
 import { conceptFallbackText } from './conceptFallback'
 import { isCountAxis } from '@/lib/visuals/graphAxis'
 
@@ -751,7 +752,7 @@ export function stripUnbackedFigureReferences(
         return s
       })
 
-      return kept.filter((x) => x.length > 0).join(' ')
+      return rejoinSentences(paragraph, sentences, kept)
     })
 
     // A drawing's stray label ("Light") is only recognisable as one when the
@@ -796,14 +797,14 @@ export const NO_FIGURE_ON_SCREEN = 'There is no picture in this lesson yet, so l
 export function answerFigureQuestionWithoutFigure(text: string, conceptFallback?: string | null): { text: string; changed: boolean } {
   const src = (text ?? '').trim()
   if (HONEST_NONE_RE.test(src)) return { text, changed: false }
-  const kept = (src.match(/(?:[^.!?\n]|[.!?](?=\S))+(?:[.!?]+|$)/g) ?? [])
-    .map((s) => s.trim())
-    .filter((s) => s && !PRESENT_FIGURE_RE.test(s))
+  const kept = keepSentences(src, src.match(SENTENCE_RE) ?? [], (x) => {
+    const s = x.trim()
+    if (!s || PRESENT_FIGURE_RE.test(s)) return false
     // "Let me know so I can describe it clearly for you." — measured live
     // (2026-10-05, chem.bond.polar-molecules): what is left after the picture
     // talk goes is often a promise, not teaching.
-    .filter((s) => !/^(?:let me know|tell me|just say)\b/i.test(s))
-    .join(' ')
+    return !/^(?:let me know|tell me|just say)\b/i.test(s)
+  })
   // A reply that was ALL about the missing picture leaves nothing to read:
   // the concept's own description (retrieval, not invention) takes its place.
   const thin = (kept.match(/\S+/g) ?? []).length < 15
@@ -853,12 +854,15 @@ export const NO_FIGURE_LEAD =
   "There is no picture in this lesson yet, so I can't tell you what one shows. "
   + "If you have a picture from somewhere else, send it with the camera button and I'll look at it. Here is the idea in words:"
 
+/** A sentence, with any closing quote or bracket after its full stop (the quote used to be left out of the match and lost). */
+const SENTENCE_RE = /(?:[^.!?\n]|[.!?](?=[^\s"'’”)\]]))+(?:[.!?]+["'’”)\]]*|(?=\n)|$)/g
 /** Sentences of authored text that point at a figure (an authored explanation may have been written beside one). */
 export function withoutFigureSentences(text: string): string {
-  return ((text ?? '').match(/(?:[^.!?\n]|[.!?](?=\S))+(?:[.!?]+|$)/g) ?? [])
-    .map((s) => s.trim())
-    .filter((s) => s && !PRESENT_FIGURE_RE.test(s) && !/\b(?:beside this message|on (?:your|the) screen|shown (?:here|below|above))\b/i.test(s))
-    .join(' ')
+  const src = text ?? ''
+  return keepSentences(src, src.match(SENTENCE_RE) ?? [], (x) => {
+    const s = x.trim()
+    return Boolean(s) && !PRESENT_FIGURE_RE.test(s) && !/\b(?:beside this message|on (?:your|the) screen|shown (?:here|below|above))\b/i.test(s)
+  })
 }
 
 export function noFigureAnswer(teaching: string | null | undefined): string {

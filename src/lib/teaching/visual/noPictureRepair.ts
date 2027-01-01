@@ -27,6 +27,7 @@
  * Pure and total: nothing here calls a model.
  */
 
+import { keepSentences } from '@/lib/text/rejoinSentences'
 import { isPhantomVisualClaim } from '../visualRegistry'
 
 /** The shortest reply that can count as an explanation in words (a stub is a line or two; a real answer names several things). */
@@ -59,7 +60,7 @@ export const isFigureTalk = (sentence: string): boolean => isPhantomVisualClaim(
  */
 export function dropOrphanFigureReferences(text: string): string {
   if (/```/.test(text) || /^\s*\|.*\|\s*$/m.test(text)) return text
-  const out = text.split(/\n{2,}/).map((para) => para.split(/(?<=[.!?])\s+(?=\S)/).filter((x) => !ORPHAN_REF_RE.test(x)).join(' ').trim()).filter(Boolean).join('\n\n')
+  const out = text.split(/\n{2,}/).map((para) => keepSentences(para, para.split(/(?<=[.!?])\s+(?=\S)/), (x) => !ORPHAN_REF_RE.test(x))).filter(Boolean).join('\n\n')
   return out.trim().length > 0 ? out : text
 }
 
@@ -108,7 +109,7 @@ export function buildNoPictureRepairAppendix(): string {
 /** Remove every sentence that is talk about a figure (`isFigureTalk`), keeping paragraphs; never to an empty text. */
 export function dropFigureTalk(text: string): string {
   const out = text.split(/\n{2,}/)
-    .map((para) => para.split(/(?<=[.!?:])\s+(?=\S)/).filter((x) => !isFigureTalk(x)).join(' ').trim())
+    .map((para) => keepSentences(para, para.split(/(?<=[.!?:])\s+(?=\S)/), (x) => !isFigureTalk(x)))
     .filter(Boolean).join('\n\n')
   return out.trim().length > 0 ? out : text
 }
@@ -116,7 +117,7 @@ export function dropFigureTalk(text: string): string {
 /** Drop the sentences that end in a question mark (a retry that tacked "Does that make sense?" on its explanation keeps the explanation); paragraphs are kept. */
 export function dropQuestions(text: string): string {
   return text.split(/\n{2,}/)
-    .map((para) => para.split(/(?<=[.!?])\s+(?=\S)/).filter((x) => !/\?["”')\]]*\s*$/.test(x.trim())).join(' ').trim())
+    .map((para) => keepSentences(para, para.split(/(?<=[.!?])\s+(?=\S)/), (x) => !/\?["”')\]]*\s*$/.test(x.trim())))
     .filter(Boolean)
     .join('\n\n')
 }

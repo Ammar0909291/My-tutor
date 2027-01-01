@@ -178,7 +178,7 @@ describe('runOne closes the session it created', () => {
     const endIdx = stub.calls.findIndex((u) => u.includes('/api/sessions/end'))
     expect(sessionsIdx).toBeGreaterThanOrEqual(0)
     expect(endIdx).toBeGreaterThan(sessionsIdx)
-  })
+  }, 60_000) // the first call loads the whole seed corpus
 
   it('cleanup occurs when certifyConcept throws', async () => {
     const stub = createStubServer({
@@ -195,7 +195,7 @@ describe('runOne closes the session it created', () => {
     // createSession) and must still have been closed.
     expect(stub.calls.filter((u) => u.includes('/api/sessions/end'))).toHaveLength(1)
     expect(stub.activeBySubject.get('physics')?.ended).toBe(true)
-  })
+  }, 60_000) // the first call loads the whole seed corpus
 
   it('a control cannot contaminate the next control through an ACTIVE session', async () => {
     const stub = createStubServer({ authenticatedEmail: WORKER.email, lessonInit: UNANSWERABLE_LESSON_INIT })

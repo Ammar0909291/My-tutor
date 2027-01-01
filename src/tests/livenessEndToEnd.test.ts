@@ -185,7 +185,9 @@ describe('L2 — REFUTED AS STATED, and what actually persists', () => {
     // The gate is OPEN on the later turns and still nothing gradeable is put
     // to the learner, because there is no authored probe and a prose question
     // has no server-owned key. This is the shape the weak-acid session reports.
-    expect(res.slice(-4).every((t) => gate(t)?.eligible === true)).toBe(true)
+    // 2027-01-01: some of them, not all. The stray first option ("A) sqrt(Ka x C)") no longer stays behind after its question is removed,
+    // so a reply that was only a question no longer counts as teaching, and the gate waits for some between questions.
+    expect(res.slice(-4).some((t) => gate(t)?.eligible === true)).toBe(true)
     const last = cs(res[res.length - 1])
     expect(last.correctAtCheck).toBe(0)
     expect(last.correctAtPractice).toBe(0)

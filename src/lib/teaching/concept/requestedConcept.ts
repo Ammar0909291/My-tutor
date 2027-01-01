@@ -133,6 +133,37 @@ export function isMediumUsage(message: string, matchedText: string): boolean {
 }
 
 /**
+ * "SHOW ME WITH REAL NUMBERS" (live batch, 2027-01-01, math.stats.bayesian-inference): the learner wanted actual figures in the example,
+ * and the lesson left for the concept "Real Numbers" and its number line for five turns. After with / use / in / some / put … the words
+ * are the idiom; "teach me real numbers" and "what are real numbers" still name the topic.
+ */
+const REAL_NUMBERS_IDIOM_RE =
+  /\b(?:with|using|use|in|some|put(?:ting)?|plug(?:ging)?(?:\s+in)?|give\s+me|show\s+me)\s+(?:(?:some|the|any|a\s+few|actual)\s+)?real\s+numbers?\b/i
+
+function isRealNumbersIdiom(message: string, matchedText: string): boolean {
+  return tokens(matchedText).join(' ') === 'real number' && REAL_NUMBERS_IDIOM_RE.test(message)
+}
+
+/**
+ * A TOPIC THE LEARNER IS PUSHING AWAY is not the topic they want (same lesson): "why are we talking about a number line?" and "a quiz
+ * question about Bayesian statistics, not the number line" both resolved to the number line, so the complaint kept it on screen.
+ * "not" counts only where it contrasts (after a comma, at the start, or "not about"); "is zero not a natural number?" still asks about it.
+ */
+function isRejectedMention(message: string, matchedText: string): boolean {
+  const words = (matchedText ?? '').trim().split(/\s+/).filter(Boolean)
+  if (words.length === 0) return false
+  const name = words.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('\\s+') + 's?'
+  const art = '(?:(?:the|a|an|any|this|that|more)\\s+)?'
+  const pushed = new RegExp(
+    `(?:(?:^|[,;.]|\\band)\\s*not\\s+(?:about\\s+|on\\s+)?|\\bnot\\s+about\\s+|\\b(?:instead\\s+of|rather\\s+than)\\s+`
+    + `|\\bstop\\s+(?:talking\\s+about\\s+|with\\s+)?|\\bwhy\\s+(?:are|r)\\s+(?:we|you|u)\\s+(?:talking|teaching|learning|doing|asking|showing)\\s+(?:me\\s+)?(?:about\\s+)?)`
+    + `${art}${name}\\b`, 'gi')
+  const all = new RegExp(`\\b${name}\\b`, 'gi')
+  const mentions = (message.match(all) ?? []).length
+  return mentions > 0 && (message.match(pushed) ?? []).length >= mentions
+}
+
+/**
  * INCIDENTAL VOCABULARY — the defect this closes.
  *
  * Every single-word KG title is an EXACT_TITLE match at confidence 0.95, which
@@ -1051,6 +1082,9 @@ export function resolveRequestedConceptId(
       (m) =>
         m.confidence >= EXCURSION_CONFIDENCE_FLOOR &&
         !isMediumUsage(message ?? '', m.matchedText) &&
+        // "show me with real numbers" asks for figures; "not the number line" refuses a topic.
+        !isRealNumbersIdiom(message ?? '', m.matchedText) &&
+        !isRejectedMention(message ?? '', m.matchedText) &&
         !isIncidentalWord(message ?? '', m.matchedText) &&
         // PHASE 6 P0: "the main idea", "the point" — deixis, not a subject.
         // Sits alongside the other two "is this really a topic?" filters

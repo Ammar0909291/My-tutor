@@ -6704,6 +6704,7 @@ CRITICAL: The [ASSESSMENT_RESULT ...] tag appears ONCE, at the very end, never m
         text = routed.text
         provider = routed.provider
         finishReason = routed.finishReason
+        text = (await import('@/lib/teaching/cutOffReply')).dropCutOffTail(text, finishReason)
         // Milestone 4 metrics: an LLM-rendered turn (a provider was called).
         try { (await import('@/lib/understanding/brainMetrics')).recordServe('llm') } catch { /* observability only */ }
         // Structured provider log — shows when Groq IS called and the exact,
@@ -8752,6 +8753,15 @@ CRITICAL: The [ASSESSMENT_RESULT ...] tag appears ONCE, at the very end, never m
       // served text. Read by the mastery fold near the end of this turn
       // (advanceConversationState's `teachingClaimUnresolved` evidence).
       let teachingIntegrityFellThroughHoisted = false
+      // ONE provider call for every check pass (factCheckPass.ts): the dispute check below and the pass on the finished reply.
+      const askChecker = async (system: string, user: string): Promise<string | null> => {
+        llmCallCount++ // instrumentation only (check pass)
+        const routedFc = await routeAI([{ role: 'user', content: user }], system, country, 2048, teachingLang,
+          { userId, subject: learnSession.subject.slug }, groqModelOverride, undefined, forceProvider)
+        return routedFc.text ?? null
+      }
+      /** The reply text the dispute check already went over, so the same words are not checked twice. */
+      let disputeCheckedText: string | null = null
       // Un-swallowable probe. The guard produced NO log at all on an audit turn
       // while logging normally on another learner's turns in the same
       // deployment, which leaves two candidates that the existing logging
@@ -9243,8 +9253,32 @@ CRITICAL: The [ASSESSMENT_RESULT ...] tag appears ONCE, at the very end, never m
             if (resolvedClaimChallengeActive) {
               const { CHALLENGE_ACKNOWLEDGED_RE } = await import('@/lib/teaching/claimChallengeGuard')
               teachingIntegrityFellThroughHoisted = !CHALLENGE_ACKNOWLEDGED_RE.test(cleanText)
+              // Not apologising is not the same as being wrong: the check pass settles it against the reviewed notes (checkSettlesDispute).
+              let settledByCheck: string | null = null
+              if (teachingIntegrityFellThroughHoisted && lessonNotesPromise) {
+                const { runFactCheckPass, checkSettlesDispute } = await import('@/lib/teaching/factCheckPass')
+                const { notesWithin } = await import('@/lib/teaching/lessonNotes')
+                const { getKGNode: kgDispute } = await import('@/lib/curriculum/knowledgeGraph')
+                const notes = await notesWithin(lessonNotesPromise)
+                if (notes.length > 0) {
+                  const verdict = await runFactCheckPass({
+                    text: cleanText,
+                    conceptTitle: resolvedConceptId ? (kgDispute(resolvedConceptId)?.title ?? null) : null,
+                    force: true,
+                    timeoutMs: 5000,
+                    context: { notes, learnerMessage: message },
+                    ask: askChecker,
+                  })
+                  settledByCheck = verdict.reason
+                  if (checkSettlesDispute(verdict, notes)) {
+                    teachingIntegrityFellThroughHoisted = false
+                    if (verdict.corrected) cleanText = verdict.text
+                    disputeCheckedText = cleanText
+                  }
+                }
+              }
               console.log('[challenge-guard-integrity]', {
-                unresolved: teachingIntegrityFellThroughHoisted,
+                unresolved: teachingIntegrityFellThroughHoisted, check: settledByCheck,
               })
             }
           } catch (err) {
@@ -13969,7 +14003,15 @@ CRITICAL: The [ASSESSMENT_RESULT ...] tag appears ONCE, at the very end, never m
           const prose = stripProseMultipleChoice(cleanText)
           if (prose.stripped) { cleanText = prose.text; done.push('prose-multiple-choice') }
           // A problem set up but never asked (its question went with the strip above, or an earlier one): unfinishedProblem.ts.
-          const { dropUnfinishedProblem } = await import('@/lib/teaching/unfinishedProblem')
+          const { dropUnfinishedProblem, dropDanglingSetup, dropWrittenExercise } = await import('@/lib/teaching/unfinishedProblem')
+          const cardShown = mcqHoisted ?? (mcqGradeHoisted === null ? pendingMcqHoisted : null)
+          const exercise = dropWrittenExercise(cleanText, cardShown !== null)
+          if (exercise.dropped && cardShown) {
+            done.push('written-exercise')
+            cleanText = exercise.text || (await import('@/lib/teaching/gateAssessmentRenderer')).neutralLeadInFor(cardShown.question)
+          }
+          const dangling = dropDanglingSetup(cleanText)
+          if (dangling.dropped) { cleanText = dangling.text; done.push('dangling-setup') }
           const unfinished = dropUnfinishedProblem(cleanText)
           if (unfinished.dropped) {
             done.push('unfinished-problem')
@@ -14050,6 +14092,7 @@ CRITICAL: The [ASSESSMENT_RESULT ...] tag appears ONCE, at the very end, never m
               })
             })().catch(() => ({ edits: [] as import('@/lib/teaching/groundedProseCheck').GroundedEdit[], checked: false, reason: 'error', rejected: [] as string[] }))
             const r = await fc.runFactCheckPass({
+              alreadyChecked: disputeCheckedText,
               text: parts.body,
               conceptTitle: resolvedConceptId ? (kgFc(resolvedConceptId)?.title ?? null) : null,
               // 2027-01-01: a reply that explains a graded answer, answers a learner who pushes back, or says which of two things is
@@ -14067,12 +14110,7 @@ CRITICAL: The [ASSESSMENT_RESULT ...] tag appears ONCE, at the very end, never m
                   learnerMessage: gradeForVerdict === null ? learnerAuthoredMessage : null,
                 }
               },
-              ask: async (system, user) => {
-                llmCallCount++ // instrumentation only (check pass)
-                const routedFc = await routeAI([{ role: 'user', content: user }], system, country, 2048, teachingLang,
-                  { userId, subject: learnSession.subject.slug }, groqModelOverride, undefined, forceProvider)
-                return routedFc.text ?? null
-              },
+              ask: askChecker,
             })
             console.log('[fact-check-pass] ' + JSON.stringify({ conceptId: resolvedConceptId ?? null, checked: r.checked, corrected: r.corrected, reason: r.reason }))
             let checkedBody = r.corrected ? r.text : parts.body

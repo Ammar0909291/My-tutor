@@ -40,8 +40,10 @@ const CORRECT = 'Four on the left and two on the right, so it shifts to the righ
 const REPLY = "That's correct — four moles of gas on the left and two on the right, so higher pressure pushes the equilibrium to the right."
 
 describe('the production text', () => {
-  it('the rule alone rejects this correct confirmation (why the authored grade must decide)', () => {
-    expect(vAffirm(REPLY, { learnerText: CORRECT, knownMisconceptionText: known(CID) } as unknown as VerifierContext)?.code).toBe('V-AFFIRM')
+  // Until 2027-01-01 the rule rejected this confirmation: it read the direction "to the right" as the tag "…, right". It no longer does
+  // (rules.ts, LEARNER_PROPOSES_ALT_RE); the authored grade still decides on its own, which the route test below pins.
+  it('the rule alone no longer rejects this correct confirmation', () => {
+    expect(vAffirm(REPLY, { learnerText: CORRECT, knownMisconceptionText: known(CID) } as unknown as VerifierContext)).toBeNull()
   })
 })
 

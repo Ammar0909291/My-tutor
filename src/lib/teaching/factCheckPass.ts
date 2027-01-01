@@ -91,10 +91,24 @@ export function buildFactCheckRequest(reply: string, conceptTitle: string | null
 export const KEPT_WORDS_MIN = 0.6
 export const KEPT_WORDS_MIN_WITH_NOTES = 0.4
 
+const readsAsOk = (answer: string): boolean => /^ok\b/i.test(answer.trim()) && answer.trim().length < 40
+
+/**
+ * DID THE CHECK SETTLE A DISPUTE? (2027-01-01, live batch, phys.qm.wkb-approximation)
+ *
+ * A learner's "I thought it gets bigger where the particle is slow" was right, and the tutor agreed, without an apology phrase. The
+ * lesson was marked "claim unresolved", a mark that never comes off, and could not be mastered even with every question correct.
+ * With reviewed notes in hand, a clean OK or a corrected copy answers the question the mark stands for: is what was said right? A
+ * timeout, an unusable answer, or no notes settles nothing, and the mark stays.
+ */
+export function checkSettlesDispute(result: { checked: boolean; corrected: boolean; reason: string }, notes: readonly string[]): boolean {
+  return result.checked && notes.some((n) => n.trim().length > 0) && (result.corrected || result.reason === 'ok')
+}
+
 export function readFactCheckAnswer(original: string, answer: string | null | undefined, keptWordsMin: number = KEPT_WORDS_MIN): string | null {
   const a = (answer ?? '').trim()
   if (!a) return null
-  if (/^ok\b[.!]?$/i.test(a) || /^ok\b/i.test(a) && a.length < 40) return null
+  if (readsAsOk(a)) return null
   let corrected = a.replace(/^<<<\s*/, '').replace(/\s*>>>$/, '').trim()
   // A preamble line about the check is dropped; anything else meta = distrust.
   corrected = corrected.replace(/^(?:here is|here's) the corrected (?:reply|version)[^\n]*\n+/i, '').trim()
@@ -123,7 +137,11 @@ export async function runFactCheckPass(input: {
   /** The caller's own reason to check a reply with no numbers in it (`needsReasoningCheck`). */
   force?: boolean
   context?: FactCheckContext | (() => Promise<FactCheckContext>)
+  /** Text the dispute check went over this turn: the same words are not checked twice. */
+  alreadyChecked?: string | null
 }): Promise<{ text: string; checked: boolean; corrected: boolean; reason: string }> {
+  const flat = (t: string): string => t.replace(/\s+/g, ' ').trim()
+  if (input.alreadyChecked && flat(input.alreadyChecked) === flat(input.text)) return { text: input.text, checked: true, corrected: false, reason: 'checked-in-dispute' }
   if (!input.force && !needsFactCheck(input.text)) return { text: input.text, checked: false, corrected: false, reason: 'nothing-to-check' }
   try {
     // Read before the clock starts: a slow notes read must not use up the checker's own time and leave the reply unchecked.
@@ -136,7 +154,7 @@ export async function runFactCheckPass(input: {
     const corrected = readFactCheckAnswer(input.text, answer, (ctx.notes?.length ?? 0) > 0 ? KEPT_WORDS_MIN_WITH_NOTES : KEPT_WORDS_MIN)
     return corrected
       ? { text: corrected, checked: true, corrected: true, reason: 'corrected' }
-      : { text: input.text, checked: true, corrected: false, reason: 'ok-or-untrusted' }
+      : { text: input.text, checked: true, corrected: false, reason: /^["'*\s]*ok["'*.!\s]*$/i.test(answer) ? 'ok' : 'untrusted' }
   } catch {
     return { text: input.text, checked: false, corrected: false, reason: 'error' }
   }

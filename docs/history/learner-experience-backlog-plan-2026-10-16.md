@@ -538,3 +538,30 @@ got only a question about the curve; (c) "Can I try a Hess's law question?" got 
 **Servers moved to Mumbai (owner approved, `6576ad73`, 2027-01-01) — supersedes "NOT changed" above.** `"regions": ["bom1"]`, pinned by `functionRegion.test.ts`. Same script before and after, one fresh account, 6 chat turns of `phys.mech.simple-machines`: median reply
 14.7 s → 2.8 s; lesson opening 8.2 → 6.0 s; curriculum 7.7 → 1.5 s (one sample each); `/api/health` (one query) 1.01 → 0.38 s, now equal to a page with no query. The check pass still ran (Vercel runtime logs). Vercel's build log also confirmed the `next/font` crash.
 Owner action, seen in the runtime logs: `GEMINI_API_KEY` is rejected (401 "API key not valid") and no OpenRouter key is set, so there is NO working fallback when Groq fails; welcome emails fail for every learner because no domain is verified at Resend.
+
+## Live batch 2027-01-01 (second run that day, production `2ea55b9b`, disposable account)
+
+One concept per subject, driven as a learner who reads every reply and asks back. About 57 replies.
+
+| Subject | Concept | Mastery | Rating |
+| --- | --- | --- | --- |
+| Mathematics | `math.stats.bayesian-inference` | not reached (5 turns lost to a number line) | 4 |
+| Physics | `phys.qm.wkb-approximation` | all credits earned, locked out by the integrity mark | 5.5 |
+| Chemistry | `chem.found.stoichiometry` | verified, 10 turns | 7 |
+| Biology | `bio.plant.secondary-growth-anatomy` | verified, 10 turns | 8.5 |
+| English | `eng.vocab.idioms` | verified, 10 turns | 7 |
+
+Measures: median reply 3.5–5.6 s (max 12.0 s); 6 replies over 1,000 characters; 1 wrong "no picture" reply; 3 authored notes pasted as the reply.
+
+Fixed, each pinned in `src/tests/liveBatch20270101b.test.ts`:
+1. "show me with real numbers" opened the concept Real Numbers, and "why are we talking about a number line?" / "not the number line" kept it open and on screen. Idiom and push-away filters in `requestedConcept.ts`; the complaint now ends the side topic (`visual/session.ts`).
+2. A correct "I thought …" put a permanent "claim unresolved" mark on the lesson because the tutor agreed without an apology phrase, so mastery was impossible. The check pass now settles it against the reviewed notes (`checkSettlesDispute`); a timeout, an unusable answer or no notes leaves the mark. One `askChecker` call site serves both checks.
+3. "… and 1 on the right." was read as the tag "…, right?" and a correct answer was refused (`rules.ts`).
+4. "The picture is funny but the meaning is sad" was read as a request for a picture (`masteryGate.ts`).
+5. Numbered lists became one run-on line whenever a sentence in the paragraph was dropped: `src/lib/text/rejoinSentences.ts`, used by nine clean-ups.
+6. "“on the same page.Here's a question": `neutraliseBlindLeadIn` dropped the closing quote and the space.
+7. A reply cut by the provider (`finish_reason=length`) was served with half a sentence: `cutOffReply.ts`, in both routes.
+8. Leftovers of removed questions: option bullets, a quoted example sentence, "For the reaction 2 Na + Cl₂ → 2 NaCl", and a model-written exercise above an authored card.
+9. The WKB lesson never stated the 1/√p height factor, and the opener left it out: one worked example added from the blueprint (new seed row, so the bootstrap creates it).
+
+Open: long openers (up to 2,643 characters); two-option cards giving no check credit without saying so; near-identical WKB validity cards; the Bayesian figure uses a Beta(5,5) coin while the lesson talks of Beta(6,4) candies.

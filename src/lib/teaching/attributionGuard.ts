@@ -52,6 +52,7 @@
  * no attribution frame and is untouched. A tutor correctly restating a reason
  * the learner DID give is untouched, because condition 3 fails.
  */
+import { keepSentences } from '@/lib/text/rejoinSentences'
 import { endStopped } from './gateAssessment'
 
 /** The tutor reporting the learner's own position back to them. */
@@ -435,7 +436,7 @@ export function stripConfirmBack(text: string): { text: string; stripped: boolea
     if (sentences.length === 1 && /^(?:great[,!]?\s+)?(?:i(?:'m|\s+am)\s+glad|glad\s+(?:to\s+hear|that))\b/i.test(flatApos(sentences[0].trim())) && !drop[0]) drop[0] = true
     if (!drop.some(Boolean)) return para
     stripped = true
-    return sentences.filter((_, i) => !drop[i]).join(' ').trim()
+    return keepSentences(para, sentences, (_, i) => !drop[i])
   })
   if (!stripped) return { text: t, stripped: false }
   return { text: out.filter((p) => p.trim().length > 0).join('\n\n').trim(), stripped: true }

@@ -17,6 +17,7 @@
  * renderer inventory.
  */
 
+import { keepSentences } from '@/lib/text/rejoinSentences'
 import type { VisualType } from '@/lib/school/visuals/visualTypes'
 import type { SceneGeneratorKind } from './sceneGenerators/sceneRouter'
 import { getKGNode } from '@/lib/curriculum/knowledgeGraph'
@@ -1077,7 +1078,7 @@ export function stripPhantomVisualClaims(text: string): string {
     const kept = sentences.filter((s) => !isClaim(s))
     if (kept.length === sentences.length) return paragraph
     removedAny = true
-    return kept.join(' ').trim()
+    return keepSentences(paragraph, sentences, (s) => !isClaim(s))
   })
   if (!removedAny) return text
   const out = paragraphs.filter((p) => p.trim().length > 0).join('\n\n').trim()

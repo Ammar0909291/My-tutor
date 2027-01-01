@@ -36,3 +36,38 @@ export function dropUnfinishedProblem(text: string): { text: string; dropped: bo
   const head = src.slice(0, m.index).trim()
   return { text: BARE_OPENER_RE.test(head) ? '' : head, dropped: true }
 }
+
+/**
+ * THE SETUP OF A REMOVED QUESTION, LEFT HANGING AT THE END (2027-01-01, live batch, chem.found.stoichiometry): "… the balanced-equation
+ * mole ratio.\n\nFor the reaction\n\n2 Na + Cl₂ → 2 NaCl" above an unrelated card. Dropped only when the last lines open with a setup
+ * word and never finish a sentence, and real text stands before them.
+ */
+const DANGLING_RE = /^(?:for|given|consider|in|with|using|suppose)\s+(?:the|this|these|a|an)\b/i
+
+export function dropDanglingSetup(text: string): { text: string; dropped: boolean } {
+  const src = typeof text === 'string' ? text : ''
+  const paras = src.split(/\n{2,}/)
+  for (let i = Math.max(1, paras.length - 3); i < paras.length; i++) {
+    const tail = paras.slice(i).join('\n\n').trim()
+    if (!DANGLING_RE.test(tail) || tail.length > 240 || /[.!?:](?:\s|["'”’)*_]|$)/.test(tail)) continue
+    const head = paras.slice(0, i).join('\n\n').trim()
+    if (head.length >= 40) return { text: head, dropped: true }
+  }
+  return { text: src, dropped: false }
+}
+
+/**
+ * AN EXERCISE WRITTEN BY THE MODEL, ABOVE AN AUTHORED CARD (2027-01-01, live batch, eng.vocab.idioms): "Read the sentence and decide
+ * whether it contains an idiom … Give it a try!" over a card that asks something else. Only authored cards are asked (owner decision
+ * 2026-10-07), so with a card on screen the exercise goes, together with the sentence announcing it.
+ */
+const EXERCISE_RE = /(?:^|\n|(?<=[.!?:]\s))[^\S\n]*(?:\*\*)?(?:read|look\s+at|complete|rewrite|fill\s+in|study)\s+(?:the|this|each|these)\s+(?:following\s+)?(?:sentences?|paragraph|passage|text|blanks?|reactions?|equations?)\b[^.!?\n]{0,40}\b(?:and|then)\s+(?:decide|say|choose|find|identify|write|tell|name|pick)\b/i
+const EXERCISE_ANNOUNCE_RE = /(?:^|(?<=[.!?\n]\s*))[^.!?\n]*\b(?:here(?:['’]s|\s+is)|let['’]s\s+try)\b[^.!?\n]{0,80}\b(?:check|question|exercise|challenge|task|one)\b[^.!?\n]*[.!:]?\s*$/i
+
+export function dropWrittenExercise(text: string, cardOnScreen: boolean): { text: string; dropped: boolean } {
+  const src = typeof text === 'string' ? text : ''
+  const m = cardOnScreen ? EXERCISE_RE.exec(src) : null
+  if (!m) return { text: src, dropped: false }
+  const head = src.slice(0, m.index).replace(EXERCISE_ANNOUNCE_RE, '').trim()
+  return { text: BARE_OPENER_RE.test(head) ? '' : head, dropped: true }
+}

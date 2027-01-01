@@ -39045,6 +39045,25 @@ const WKBA_EXPLANATIONS: SeedExplanation[] = [
     targetedMisconceptions: [`${WKBA}:MC-WKB-EXACT-CLASSICALLY`, `${WKBA}:MC-WKB-TUNNELING-FORMULA`],
     source: `${WKBA_SRC} — MC-WKB-EXACT-CLASSICALLY + MC-WKB-TUNNELING-FORMULA, C2 misconception register with diagnostic phrase and correct understanding`,
   },
+  {
+    conceptId: WKBA,
+    subjectSlug: 'physics',
+    familyKind: 'worked_example',
+    gradeBand: GradeBand.HIGH,
+    content:
+      'The two WKB formulas have two parts each: a phase or decay built from the integral of the local momentum, and a height in front of it. '
+      + 'The local momentum is p(x) = √(2m(E − V(x))).\n\n'
+      + 'Where E is above V(x) the wave oscillates: ψ(x) ≈ (C/√p(x)) · exp(±(i/ℏ)∫p(x)dx). '
+      + 'Where E is below V(x) it is a growing and a decaying exponential: ψ(x) ≈ (C/√|p(x)|) · exp(±(1/ℏ)∫|p(x)|dx).\n\n'
+      + 'The factor 1/√p sets the height of the wave. A classical particle spends more time where it moves slowly, so it is more likely to be found there, and the '
+      + 'wave is taller there. Example: if the momentum at point B is one quarter of the momentum at point A, the wave at B is √4 = 2 times as tall, and the '
+      + 'probability density is 2² = 4 times as large. At a turning point p = 0, so the formula gives an infinite height. The real wave stays finite; the '
+      + 'formula has stopped being valid there, and a connection formula joins the two sides.\n\n'
+      + 'Inside a barrier of finite width both exponentials are allowed, and for a thick barrier the decaying one dominates. Only when the forbidden region goes on '
+      + 'for ever must the growing one be dropped, because the wave would otherwise become infinite.',
+    targetedMisconceptions: [`${WKBA}:MC-WKB-EXACT-CLASSICALLY`],
+    source: `${WKBA_SRC} — TA-2 (both WKB forms with the 1/√p factor), MP-4 (slower motion, larger amplitude), MP-5 (turning-point divergence and connection formulas)`,
+  },
 ]
 
 const WKBA_PROBES: SeedProbe[] = [

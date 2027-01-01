@@ -648,6 +648,17 @@ export function asksForAVisual(text: string): boolean {
 }
 
 /**
+ * A REMARK about a picture is not a request for one (live batch, 2027-01-01, eng.vocab.idioms): "The picture is funny but the meaning is
+ * sad, he died. So can I say …" is about the picture an idiom paints, and was answered "There is no picture …". A complaint that the
+ * picture is missing, unclear or wrong still counts, so those words are excluded.
+ */
+const MEDIUM_REMARK_RE = new RegExp(
+  `\\b(?:the|this|that|your)\\s+${MEDIUM_NOUN}\\s+(?:is|was|looks?|looked|seems?|seemed)\\s+`
+  + `(?!(?:not|missing|blank|broken|gone|empty|wrong|hard|difficult|confus\\w*|unclear|blurr\\w*|small|tiny|cut|hidden|too|so|still|there|where|what|needed|showing)\\b)\\w+`,
+  'gi',
+)
+
+/**
  * Did the learner merely NAME a medium? The weak reading, and the rule that
  * shipped before this one: production evidence showed "Explain me vector with
  * visualization" is a diagram request even though it contains no request frame.
@@ -658,7 +669,7 @@ export function asksForAVisual(text: string): boolean {
  */
 export function mentionsAVisualMedium(text: string): boolean {
   if (MEDIUM_AS_VERB_RE.test(text)) return false
-  return new RegExp(`\\b${MEDIUM_NOUN}\\b`, 'i').test(text)
+  return new RegExp(`\\b${MEDIUM_NOUN}\\b`, 'i').test((text ?? '').replace(MEDIUM_REMARK_RE, ' '))
 }
 
 // ── WHICH FORM WAS ASKED FOR ──────────────────────────────────────────────

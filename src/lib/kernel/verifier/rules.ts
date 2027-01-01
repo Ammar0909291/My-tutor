@@ -527,8 +527,11 @@ const LEARNER_PROPOSES_RE =
 // and an earlier version of this pattern required one, so the worst of the two
 // production failures walked straight through. Beginners punctuate loosely;
 // a rule that depends on punctuation is a rule that misses beginners.
+//
+// "right" after "the", "to the", "move", "my" … is a DIRECTION, not a tag: "so hydrogen is fine. But oxygen is 2 on the left and 1 on the
+// right." is a correct observation, and it was refused and answered with a pasted note (live batch, 2027-01-01, chem.found.stoichiometry).
 const LEARNER_PROPOSES_ALT_RE =
-  /(?:\bso\b[\s\S]{0,90}\bright\b\s*[?.!]?\s*$|\bdoes\s+that\s+mean\b|\bis\s+that\s+(?:the\s+same|because)\b|\bso\s+it'?s\b[\s\S]{0,60}\?|,\s*right\s*[?.!]?\s*$|\bmeans?\s+(?:it|that|the)\b[\s\S]{0,60}\?)/i
+  /(?:\bso\b[\s\S]{0,90}(?<!\b(?:the|to|turns?|goe?s?|going|moves?|moving|shifts?|points?|my|your|his|her|far|upper|lower|bottom|top)\s)\bright\b\s*[?.!]?\s*$|\bdoes\s+that\s+mean\b|\bis\s+that\s+(?:the\s+same|because)\b|\bso\s+it'?s\b[\s\S]{0,60}\?|,\s*right\s*[?.!]?\s*$|\bmeans?\s+(?:it|that|the)\b[\s\S]{0,60}\?)/i
 
 // A FIRST-PERSON BELIEF is a proposal too. MEASURED 2026-09-28 (identical-
 // student A/B, docs/history/model-ab-test-groq-vs-gemini.md): "I think the mole

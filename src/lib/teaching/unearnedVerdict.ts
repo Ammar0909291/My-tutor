@@ -19,6 +19,8 @@
  * Pure and total.
  */
 
+import { keepSentences } from '@/lib/text/rejoinSentences'
+
 /** A sentence that BEGINS with a verdict on the learner's answer. */
 const VERDICT_OPENING = new RegExp(
   '^(?:(?:yes|great|exactly|right|good|nice|perfect|okay|ok)[,.!—–-]?\\s+)*'
@@ -34,11 +36,10 @@ export function dropUnearnedVerdict(text: string): { text: string; dropped: stri
   const dropped: string[] = []
   const paragraphs = (typeof text === 'string' ? text : '').split(/\n{2,}/).map((para) => {
     const sentences = para.split(/(?<=[.!?])\s+(?=\S)/)
-    const kept = sentences.filter((s) => {
+    return keepSentences(para, sentences, (s) => {
       if (isUnearnedVerdictSentence(s)) { dropped.push(s); return false }
       return true
     })
-    return kept.join(' ').trim()
   })
   if (dropped.length === 0) return { text, dropped }
   return { text: paragraphs.filter((p) => p.length > 0).join('\n\n'), dropped }

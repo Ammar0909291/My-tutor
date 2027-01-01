@@ -1,0 +1,136 @@
+/** Defects read in the live batch of 2027-01-01 (second run): Bayesian statistics, WKB, stoichiometry, secondary growth, idioms. */
+import { describe, it, expect } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { resolveRequestedConceptId } from '@/lib/teaching/concept/requestedConcept'
+import { resolveVisualTarget } from '@/lib/teaching/visual/resolveVisualTarget'
+import { isSideTopicRejection } from '@/lib/teaching/visual/session'
+import { detectLearnerRequest, mentionsAVisualMedium } from '@/lib/teaching/masteryGate'
+import { vAffirm } from '@/lib/kernel/verifier/rules'
+import { runFactCheckPass, checkSettlesDispute } from '@/lib/teaching/factCheckPass'
+import { neutraliseBlindLeadIn, neutralLeadInFor } from '@/lib/teaching/gateAssessmentRenderer'
+import { salvageNonQuestionSentences } from '@/lib/teaching/gateAssessment'
+import { withoutFigureSentences } from '@/lib/teaching/figureReference'
+import { rejoinSentences, keepSentences } from '@/lib/text/rejoinSentences'
+import { dropCutOffTail } from '@/lib/teaching/cutOffReply'
+import { dropDanglingSetup, dropWrittenExercise } from '@/lib/teaching/unfinishedProblem'
+
+const BAYES = 'math.stats.bayesian-inference'
+const ask = (m: string) => resolveRequestedConceptId(m, BAYES, 'mathematics')
+
+describe('a lesson is not hijacked by a word the learner used in passing or pushed away', () => {
+  it('"with real numbers" asks for figures, not for the concept Real Numbers', () => {
+    expect(ask('ok so show me with real numbers how the prior changes after I pull some candies')).not.toBe('math.found.real-numbers')
+    expect(ask('can you explain it using real numbers')).not.toBe('math.found.real-numbers')
+  })
+  it('still opens Real Numbers when that is what was asked', () => {
+    expect(ask('teach me real numbers')).toBe('math.found.real-numbers')
+    expect(ask('what are real numbers?')).toBe('math.found.real-numbers')
+  })
+  it('a rejected topic is not the requested topic, for teaching or for the figure', () => {
+    const a = 'zero is in the middle, but why are we talking about a number line? my lesson is bayesian statistics. Is a credible interval the same as a confidence interval?'
+    const b = 'zero. please give me a quiz question about Bayesian statistics, not the number line'
+    for (const m of [a, b]) {
+      expect(ask(m)).not.toBe('math.arith.number-line')
+      expect(resolveVisualTarget(m, BAYES, 'mathematics')?.conceptId).toBe(BAYES)
+    }
+    expect(ask('teach me the number line')).toBe('math.arith.number-line')
+  })
+  it('the complaint ends the side topic', () => {
+    expect(isSideTopicRejection('why are we talking about a number line?')).toBe(true)
+    expect(isSideTopicRejection('my lesson is bayesian statistics')).toBe(true)
+    expect(isSideTopicRejection('why is zero in the middle?')).toBe(false)
+  })
+})
+
+describe('"right" as a direction is not a request for agreement', () => {
+  const affirm = (learnerText: string) => vAffirm('That is completely right, and it tells you where to work next.', { learnerText } as never)
+  it('lets a correct observation be confirmed', () => {
+    expect(affirm('There are 2 hydrogens on both sides, so hydrogen is fine. But oxygen is 2 on the left and 1 on the right.')).toBeNull()
+  })
+  it('still guards a proposal tagged "right"', () => {
+    expect(affirm('ok so if i count 5 apples the unit is apples right')).not.toBeNull()
+  })
+})
+
+describe('a remark about a picture is not a request for one', () => {
+  it('reads the idiom question as a question', () => {
+    const m = "The picture is funny but the meaning is sad, he died. So can I say 'he kicked the red bucket' and it still means died?"
+    expect(mentionsAVisualMedium(m)).toBe(false)
+    expect(detectLearnerRequest(m)).not.toBe('diagram')
+  })
+  it('a missing or asked-for picture still counts', () => {
+    for (const m of ['the picture is missing', 'the diagram is not showing', 'Explain me vector with visualization', 'the picture is nice, show me another picture']) {
+      expect(mentionsAVisualMedium(m)).toBe(true)
+    }
+  })
+})
+
+describe('a dispute the check pass settles does not lock mastery', () => {
+  const reply = 'Yes, the height grows where the particle is slower: the amplitude goes as one over the square root of the momentum, so it is larger there.'
+  const run = (answer: string | null, notes: string[] = ['The amplitude scales as 1/sqrt(p).']) =>
+    runFactCheckPass({ text: reply, conceptTitle: 'WKB', force: true, context: { notes }, ask: async () => answer, timeoutMs: 50 })
+      .then((r) => checkSettlesDispute(r, notes))
+  it('clean OK or a corrected copy settles it', async () => {
+    expect(await run('OK')).toBe(true)
+    expect(await run(reply.replace('larger there', 'largest there'))).toBe(true)
+  })
+  it('no answer, a hedged answer, an unusable one or no notes does not', async () => {
+    expect(await run(null)).toBe(false)
+    expect(await run('OK, but the sign is wrong')).toBe(false)
+    expect(await run('I think the tutor is confused here.')).toBe(false)
+    expect(await run('OK', [])).toBe(false)
+  })
+  it('the route uses it where the mark is set', () => {
+    const src = readFileSync('src/app/api/learn/chat/route.ts', 'utf8')
+    const at = src.indexOf('teachingIntegrityFellThroughHoisted = !CHALLENGE_ACKNOWLEDGED_RE.test(cleanText)')
+    expect(at).toBeGreaterThan(0)
+    expect(src.slice(at, at + 2200)).toContain('checkSettlesDispute(verdict, notes)')
+  })
+})
+
+describe('sentence clean-ups keep the layout', () => {
+  const list = '1. **Touch base** – It means to check in. Use it with a colleague.\n2. **Think outside the box** – It means to be creative.\n3. **On the same page** – It means to agree. Which one fits your work?'
+  it('a list survives losing its question', () => {
+    const out = salvageNonQuestionSentences(list)
+    expect(out.split('\n')).toHaveLength(3)
+    expect(out).not.toContain('?')
+  })
+  it('the strongest dropped break wins and a bare list marker goes', () => {
+    const src = 'One here.\n\nTwo here. Three here.'
+    expect(keepSentences(src, ['One here.', 'Two here.', 'Three here.'], (s) => !s.startsWith('Two'))).toBe('One here.\n\nThree here.')
+    expect(rejoinSentences('A b.\n2. Gone now.', ['A b.', '2.', 'Gone now.'], ['A b.', '2.', ''])).toBe('A b.')
+  })
+  it('a closing quote is not lost', () => {
+    expect(withoutFigureSentences('They call it “being under the weather.” It means feeling ill.')).toBe('They call it “being under the weather.” It means feeling ill.')
+    const q = 'What does it mean?'
+    expect(neutraliseBlindLeadIn('Sure! Think of the idiom “on the same page.” Now I will ask you a short question to check it.', q))
+      .toBe(`Sure! Think of the idiom “on the same page.” ${neutralLeadInFor(q)}`)
+  })
+  it('the options and the quoted example of a removed question go with it', () => {
+    const phys = 'In reality the exact solution stays finite; the divergence tells us the approximation fails there. Now, which label marks the places where it stops being valid? - “V(x)” \n- “turning points” \n- “ψ ∝ e^(±i∫p dx/ħ)”'
+    expect(salvageNonQuestionSentences(phys)).toBe('In reality the exact solution stays finite; the divergence tells us the approximation fails there.')
+    const eng = '“Under the weather” means feeling ill, so your sentence is appropriate. Which idiom is used in this one? *She decided to **bite the bullet** and finish the exam.*'
+    expect(salvageNonQuestionSentences(eng)).toBe('“Under the weather” means feeling ill, so your sentence is appropriate.')
+  })
+})
+
+describe('no broken ends', () => {
+  const cut = 'The subscript belongs to the compound. You may only change the number in front.\n\n3. In the lab, the step “Balance the chemical equation”—asks you'
+  it('a reply the provider cut off ends at its last whole sentence', () => {
+    expect(dropCutOffTail(cut, 'length')).toBe('The subscript belongs to the compound. You may only change the number in front.')
+    expect(dropCutOffTail(cut, 'stop')).toBe(cut)
+    expect(dropCutOffTail('half a', 'length')).toBe('half a')
+  })
+  it('a setup without its question goes', () => {
+    const t = 'Recall that the **limiting reagent** is the reactant whose available moles fall short.\n\nFor the reaction\n\n2 Na + Cl₂ → 2 NaCl'
+    expect(dropDanglingSetup(t).text).toBe('Recall that the **limiting reagent** is the reactant whose available moles fall short.')
+    const ok = 'Here is the idea in words, long enough to stand.\n\nFor the reaction 2 Na + Cl₂ → 2 NaCl, sodium is used up first.'
+    expect(dropDanglingSetup(ok).dropped).toBe(false)
+  })
+  it('a model-written exercise above a card goes, and stays when there is no card', () => {
+    const t = 'Here’s a quick check to see if you can spot an idiom in context.\n\nRead the sentence and decide whether it contains an idiom. If you find one, write its meaning.\n\n*We need to **hit the ground running**.*\n\nGive it a try!'
+    expect(dropWrittenExercise(t, true)).toEqual({ text: '', dropped: true })
+    expect(dropWrittenExercise(t, false).dropped).toBe(false)
+    expect(dropWrittenExercise(`An idiom has a fixed wording. ${t}`, true).text).toBe('An idiom has a fixed wording.')
+  })
+})
