@@ -523,3 +523,6 @@ Production rows for (1) and (6) are updated by the data-only migration `20270101
 `sin1` and the database is in `ap-south-1`. Same finding as `BIOLOGY_VISUAL_COVERAGE_HANDOVER.md` item 4; the change is `"regions": ["bom1"]` in `vercel.json`. Cold starts add ~8 s on top.
 Not fixed, needs an owner decision: mastery can be reached with promised objectives untaught (transplant rejection; trapezoidal/BDF; common and proper nouns) and on a repeated card; a requested comparison graph that cannot be drawn is described as if drawn; a question
 asked for on collective nouns got a card on abstract nouns; two-option cards served first earn no credit and the learner is not told.
+**First production deploy of this fix FAILED, cause reproduced (2027-01-01).** `261d6c45` failed on Vercel about three minutes in. The migration had already been applied (the live noun card showed its new text), so the failure was in `next build`.
+`engines.node` was `>=20`; Vercel's default major is now 26 and its documented range table resolves such ranges to it. Clean installs of the same commit: Node 24.24.0 builds, Node 26.15.1 fails in `next/font` ("Cannot read properties of null (reading '1')",
+Next 14.2.35). Pinned to `24.x` (`nodeVersionPin.test.ts`). The Vercel log itself was not readable from the session (connector needs reconnecting). Moving to 26 needs a Next.js upgrade first.
