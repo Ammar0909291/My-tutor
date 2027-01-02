@@ -632,3 +632,5 @@ Replay on `4aec7d89` (fresh lessons): 20, 22, 24, 26 and 27 confirmed (openers 5
 numbers?" named the side topic "one sum with numbers", so the lesson was left for it (48 + 37). Now:
 28. A request for a sum / numerical / solved example never opens a side topic, is not read as a picture request, and the tutor is told, for that message, that it
     means a worked problem on this lesson's topic.
+Replay on `2670a954`: 28 confirmed (a pool-depth problem, 150 300 Pa, checked by hand) and 25 confirmed (the second emergency-contraception card said "You have seen
+this question before"). 23 was not provoked again live; it is pinned by its test only.
