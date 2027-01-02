@@ -6,6 +6,9 @@ import { dropStaleAnswerVerdict } from '@/lib/teaching/unearnedVerdict'
 import { restoreTitleWords } from '@/lib/teaching/replyHygiene'
 import { repairOrphanFigurePronoun } from '@/lib/teaching/figureReference'
 import { buildLessonOpeningOverride } from '@/lib/ai/client'
+import { extractRequestedTopic, namedTopicUnknownTo } from '@/lib/teaching/visual/requestedTopic'
+import { adaptationKind, workedProblemBlock } from '@/lib/teaching/adaptationRequest'
+import { asksForAVisual } from '@/lib/teaching/masteryGate'
 import { decideExcursion, NO_EXCURSION } from '@/lib/teaching/excursion'
 
 const ROUTE = readFileSync('src/app/api/learn/chat/route.ts', 'utf8')
@@ -85,4 +88,23 @@ describe('“It shows …” with its picture sentence removed', () => {
 
 describe('openings', () => {
   it('are asked to stay short', () => { expect(buildLessonOpeningOverride('Vitamins')).toContain('at most about 130 words') })
+})
+
+describe('"one sum" is a worked problem on this lesson, not a new topic', () => {
+  const asks = ['can you show me one sum with numbers?', 'show me one numerical with solution', 'explain one sum please', 'can you show me a solved problem on this topic?']
+  it('opens no side topic', () => {
+    for (const m of asks) {
+      expect(extractRequestedTopic(m), m).toBeNull()
+      expect(namedTopicUnknownTo(m, 'Pressure in Fluids'), m).toBeNull()
+    }
+    expect(extractRequestedTopic('explain the sum of infinite geometric series')?.title).toContain('sum of infinite')
+    expect(extractRequestedTopic('explain the problem of induction')?.title).toContain('induction')
+  })
+  it('is not a picture request, and the tutor is told what it means', () => {
+    expect(asksForAVisual(asks[0])).toBe(false)
+    expect(adaptationKind('give me one sum')).toBe('numbers')
+    expect(workedProblemBlock(asks[0], 'Pressure in Fluids')).toContain('ON "Pressure in Fluids"')
+    expect(workedProblemBlock('what is the sum of two vectors?', 'Vectors')).toBe('')
+    expect(ROUTE).toContain('workedProblemBlock(learnerAuthoredMessage')
+  })
 })

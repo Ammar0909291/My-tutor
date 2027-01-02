@@ -627,3 +627,8 @@ Found and fixed (`liveBatch20270102.test.ts`):
 
 Open: two-option cards give no check credit and the learner is not told; a tutor that corrects its own earlier mistake still does not always say so; a
 pointer left above a card when its question is removed ("Now look at these two words: yellow and gym.").
+
+Replay on `4aec7d89` (fresh lessons): 20, 22, 24, 26 and 27 confirmed (openers 585–927 characters). 21 was NOT fixed by the prompt rule: "can you show me one sum with
+numbers?" named the side topic "one sum with numbers", so the lesson was left for it (48 + 37). Now:
+28. A request for a sum / numerical / solved example never opens a side topic, is not read as a picture request, and the tutor is told, for that message, that it
+    means a worked problem on this lesson's topic.

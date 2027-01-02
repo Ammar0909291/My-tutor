@@ -265,6 +265,13 @@ function mentionsTopic(text: string, topic: RequestedTopic): boolean {
   return false
 }
 
+/**
+ * "can you show me one sum with numbers?" asks for a worked problem on THIS lesson. It named the topic "one sum with numbers", the lesson was
+ * left for it, and a fluids lesson taught 48 + 37 (2027-01-02, phys.mech.pressure-fluids; Bernoulli the same day). The whole title has to be
+ * that request: "sum of two vectors" and "problem of induction" still name topics.
+ */
+const WORKED_PROBLEM_NOT_A_TOPIC = /^(?:(?:a|an|one|two|another|some|any|more|the|simple|small|easy|hard|quick|short|real|good|solved|worked|numerical)\s+)*(?:sums?|numericals?|numbers?|calculations?|(?:practice\s+)?(?:problems?|questions?|examples?))(?:\s+(?:with|using|having|on|from|for|about|of)\s+(?:(?:some|real|actual|the|a|an|this|that|it|these|its|full|complete)\s+)*(?:numbers?|values?|solutions?|answers?|steps?|units?|this|that|it|topic|lesson|chapter|concept))*(?:\s+(?:please|pls|plz|also|too|now|here|first))*$/i
+
 export interface RequestedTopic {
   /** What the learner called it — the title, verbatim apart from trimming. */
   title: string
@@ -353,6 +360,7 @@ export function extractRequestedTopic(
 
   const title = words.join(' ').trim().slice(0, MAX_TITLE_CHARS).trim()
   if (!title) return null
+  if (WORKED_PROBLEM_NOT_A_TOPIC.test(title)) return null
 
   const topicWords = contentWords(title)
   if (topicWords.size < minWords) return null

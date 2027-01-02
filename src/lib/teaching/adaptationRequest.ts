@@ -17,7 +17,7 @@
 export type AdaptationKind = 'shorter' | 'numbers' | 'steps'
 
 const SHORTER_RE = /\b(?:too\s+(?:many|much)\s+(?:words?|text|writing|reading)|^\s*(?:it'?s\s+|its\s+|this\s+is\s+|that'?s\s+)?(?:way\s+)?too\s+long\b|(?:less|fewer)\s+(?:words?|text)|(?:make|keep)\s+it\s+short(?:er)?|(?:shorter|short)\s+(?:please|pls|plz|answer|version|one)|^\s*shorter\s*[.!]*\s*$|tl;?dr)\b/i
-const NUMBERS_RE = /\b(?:with|use|using|in|put)\s+(?:some\s+|the\s+|real\s+)?numbers?\b|\bnumbers?\s+(?:example|please|pls)\b|\bnumerical\s+example\b/i
+const NUMBERS_RE = /\b(?:with|use|using|in|put)\s+(?:some\s+|the\s+|real\s+)?numbers?\b|\bnumbers?\s+(?:example|please|pls)\b|\bnumerical\s+example\b|\b(?:one|a|an|another|some|any|more|me|us)\s+(?:simple\s+|easy\s+|small\s+)?(?:sums?(?!\s+of\b)|numericals?)\b/i
 const STEPS_RE = /\bstep[\s-]+by[\s-]+step\b|\bshow\s+(?:me\s+)?(?:the\s+|all\s+the\s+)?steps\b|\bone\s+step\s+at\s+a\s+time\b|\bin\s+steps\b/i
 
 export function adaptationKind(message: string): AdaptationKind | null {
@@ -67,4 +67,11 @@ export function adaptationAppendix(kind: Exclude<AdaptationKind, 'shorter'>): st
       + 'state the given values with units, do the arithmetic, and state the numerical result. No analogy, no story, and do not ask a question.'
     : '\n\nTHE LEARNER ASKED FOR IT STEP BY STEP. Write the explanation as numbered steps, one per line ("1. …", "2. …", "3. …"), '
       + 'each one short sentence. Do not ask a question and do not refer to an answer the learner has not given.'
+}
+
+/** A learner asking for "one sum" / "a numerical": told to the model before it writes, with the lesson named, so the first reply is right. */
+export function workedProblemBlock(message: string, lessonTitle: string | null | undefined): string {
+  if (!/\b(?:sums?(?!\s+of\b)|numericals?)\b/i.test(message ?? '') || adaptationKind(message) !== 'numbers') return ''
+  return `\n\nTHE LEARNER ASKED FOR A WORKED NUMERICAL PROBLEM${lessonTitle ? ` ON "${lessonTitle}"` : ''}. "Sum" and "numerical" mean a solved problem with numbers on `
+    + 'this lesson\'s own idea, never the addition of two numbers. Give ONE: the given values with units, the formula, the working line by line, the result.'
 }

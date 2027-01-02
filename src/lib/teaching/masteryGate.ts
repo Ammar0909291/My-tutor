@@ -642,7 +642,7 @@ const MEDIUM_AS_VERB_RE = /\bpicture\s+(?:this|that)\b/i
  * a request frame. Only this outranks a statement of confusion.
  */
 /** "can you show me with real numbers what unbiased means?" asks for a worked example; it was answered "I don't have a picture for this one" (live, 2027-01-01). */
-const SHOW_ME_WITH_NUMBERS_RE = /\bshow(?:ing)?\s+(?:me|us)\s+(?:(?:it|this|that)\s+)?(?:(?:with|using|in)\s+)?(?:(?:a|an|one|some|real|actual|simple|small|easy)\s+){0,3}(?:numbers?|values|numerical|worked\s+example|example\s+with\s+(?:\w+\s+)?numbers?|calculation)\b/i
+const SHOW_ME_WITH_NUMBERS_RE = /\bshow(?:ing)?\s+(?:me|us)\s+(?:(?:it|this|that)\s+)?(?:(?:with|using|in)\s+)?(?:(?:a|an|one|some|real|actual|simple|small|easy)\s+){0,3}(?:numbers?|values|numericals?|sums?(?!\s+of\b)|worked\s+example|example\s+with\s+(?:\w+\s+)?numbers?|calculation)\b/i
 
 export function asksForAVisual(text: string): boolean {
   if (MEDIUM_AS_VERB_RE.test(text)) return false
