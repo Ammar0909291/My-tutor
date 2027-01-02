@@ -607,3 +607,23 @@ Replay on `7594b572` (fresh lessons: cohomology, time dilation, style/voice/tone
 bare request ("Here's a short sentence for you to work with: …"), so:
 19. When asking for a question is all the learner said and a card is attached, the reply is the card with one line above it (`asksOnlyForAQuestion`).
 Open: the `phys.rel.time-dilation` card "A train moves at 100 m/s" has an unfinished calculation as its wrong option.
+
+### Next batch (2027-01-02, production `b59f0331`) — 5 of 5 verified mastery
+
+`math.found.equivalence-relation` (6.5), `phys.mech.bernoulli` (6), `chem.bio.vitamins` (8.5), `bio.repro.reproductive-health` (8),
+`eng.phonics.consonants` (6.5). 63 replies, 3 over 1,000 characters (5 %): two openers (1,775 and 1,710) and one worked numerical (1,083).
+
+Found and fixed (`liveBatch20270102.test.ts`):
+20. Wrong facts in answers to the learner's own questions went out unchecked because they had no number: "long-i sound in gym", "graph starts with the f
+    sound", "both odd" as an equivalence relation. Such answers are now checked against the notes, and the checker tests each example. Model check: it lowers
+    the chance, it does not rule it out.
+21. "show me one sum with numbers" in Bernoulli was answered with 23 + 57. "Sum" / "numerical" now means a worked problem on the lesson's topic (prompt rule).
+22. "ok lets go back. next question please" after a side topic: "I don't have a practice question". Any close of a side topic now counts when a question is asked for.
+23. The previous answer's verdict was repeated under the reply to a question ("That's correct—you recognized …").
+24. The heading read "Reproductive Health and Contraction". A look-alike for a word of the lesson's own title is put back.
+25. A question asked a second time (its first answer came before it could count) was shown as new: the rebuilt graded reply dropped the "seen before" line.
+26. "It shows a condom …" with the sentence that named the picture removed.
+27. Openers are asked to stay at about 130 words: first idea, one example.
+
+Open: two-option cards give no check credit and the learner is not told; a tutor that corrects its own earlier mistake still does not always say so; a
+pointer left above a card when its question is removed ("Now look at these two words: yellow and gym.").

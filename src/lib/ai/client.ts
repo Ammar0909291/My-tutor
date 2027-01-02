@@ -416,7 +416,7 @@ export async function chatWithFallback(
 export function buildLessonOpeningOverride(lessonTitle: string): string {
   return `
 
-LESSON OPENING — THIS TURN IS NOT A NAVIGATION REQUEST. The lesson has ALREADY been selected by the UI and you are opening it. The NAVIGATION RULE above does NOT apply to this turn: do NOT tell the student to use the lesson navigation panel, do NOT treat the instruction to start or restart "${lessonTitle}" as a request to switch lessons, and do NOT refuse it. Open the lesson: name it, state in one or two sentences what it is about and what the student will be able to do by the end, then begin teaching it.`
+LESSON OPENING — THIS TURN IS NOT A NAVIGATION REQUEST. The lesson has ALREADY been selected by the UI and you are opening it. The NAVIGATION RULE above does NOT apply to this turn: do NOT tell the student to use the lesson navigation panel, do NOT treat the instruction to start or restart "${lessonTitle}" as a request to switch lessons, and do NOT refuse it. Open the lesson: name it, state in one or two sentences what it is about and what the student will be able to do by the end, then begin teaching it. KEEP IT SHORT: the whole opening is at most about 130 words — the FIRST idea only, with one everyday example, in short sentences. No vocabulary list, no list of every part of the topic, no second example; the rest is taught on later turns.`
 }
 
 /**

@@ -42,14 +42,17 @@ export function needsFactCheck(text: string): boolean {
  *   maths     implicit Euler stays "on the lower side of the true solution" (it stays above).
  * Both say which of two things is bigger, higher, faster … in plain words. Such a reply is checked when it compares two things, and
  * always when it explains a graded answer or answers a learner who pushes back. Plain encouragement and definitions stay unchecked.
+ *
+ * 2027-01-02: and always when it answers the learner's own question. Sent unchecked that day: "the long-i sound in gym", "graph starts with
+ * the f sound", and "x ~ y if both are odd" offered as an equivalence relation (no even number is related to itself).
  */
 const DIRECTION_RE = /\b(?:(?:small|larg|great|high|low|fast|slow|strong|weak|short|long|heavi|light|bigg|few)er|more|less)\b[^.!?\n]{0,80}\bthan\b|\b(?:increas|decreas|reduc|releas|absorb|ris|fall|gain|los)(?:e|es|ed|ing|s)\b|\b(?:above|below|lower side|upper side|opposite|reverses?)\b|\b(?:small(?:er)?|larger?|great(?:er)?|low(?:er)?|high(?:er)?)\s+(?:force|energy|pressure|speed|distance|charge|current|voltage|rate|temperature)\b/i
 export const DIRECTION_CHECK_MIN_CHARS = 120
 
-export function needsReasoningCheck(text: string, ctx: { gradedTurn: boolean; learnerChallenges: boolean }): boolean {
+export function needsReasoningCheck(text: string, ctx: { gradedTurn: boolean; learnerChallenges: boolean; learnerAsked?: boolean }): boolean {
   const t = (text ?? '').trim()
   if (t.length < DIRECTION_CHECK_MIN_CHARS) return false
-  return ctx.gradedTurn || ctx.learnerChallenges || DIRECTION_RE.test(t)
+  return ctx.gradedTurn || ctx.learnerChallenges || ctx.learnerAsked === true || DIRECTION_RE.test(t)
 }
 
 export const FACT_CHECK_SYSTEM_PROMPT = [
@@ -67,6 +70,8 @@ export const FACT_CHECK_SYSTEM_PROMPT = [
   '- if the LESSON NOTES name a wrong idea learners have, the reply must not state that idea, even softly ("it only looks that way"',
   '  for an effect the notes call real or measured);',
   '- if the LEARNER\'S MESSAGE is given and the learner is right, the reply must agree with the learner and not say the opposite;',
+  '- test every example against the property it is given for: say a word aloud for a sound or spelling rule (where in the word the sound',
+  '  comes, and which sound it is), and try a definition on a case it might fail (for a relation, test every kind of element against itself);',
   '- check the reply does not contradict itself.',
   'If there is NO clear error, answer with exactly: OK',
   'If there ARE errors, answer with the FULL corrected reply and nothing else: same language, same tone, same length and',
@@ -172,4 +177,5 @@ export const WORKED_EXAMPLE_RULES =
   // PHYS-010: fringe width β with screen distance D, later y = λL/d.
   + 'keep the same symbol for the same quantity for the whole lesson. When the learner points out that something you said earlier was '
   + 'wrong and they are right, start by saying so plainly ("You\'re right, I said that wrongly") and give the correct statement; '
-  + 'never present your own earlier mistake as a common slip that learners make.'
+  + 'never present your own earlier mistake as a common slip that learners make. A learner who asks for a "sum", "sums" or a "numerical" '
+  + 'wants a worked problem with numbers on THIS lesson\'s topic, not an addition (unless the lesson itself is about adding).'

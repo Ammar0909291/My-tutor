@@ -1200,3 +1200,14 @@ export function checkFigureClaims(reply: string, evidence: FigureEvidence): { te
   if (removed.length === 0) return { text: reply, removed }
   return { text: out.join('').replace(/\n{3,}/g, '\n\n').replace(/^[ \t]*[-*•][ \t]*$/gm, '').replace(/\n{3,}/g, '\n\n').trim(), removed }
 }
+
+/**
+ * "It shows a condom, labelled …" with the sentence that named the picture removed (2027-01-02, bio.repro.reproductive-health). The gap the
+ * removal leaves — a paragraph that starts with a space — marks it. With a figure on screen "It" becomes "The picture"; with none the
+ * sentence describes nothing the learner can see and is dropped.
+ */
+export function repairOrphanFigurePronoun(text: string, figureOnScreen: boolean): { text: string; changed: boolean } {
+  const re = /(^|\n)[ \t]+(?:It|This)(\s+(?:shows|depicts)\s+(?:a|an|the|two|three|four|how)\b)([^.!?\n]*(?:[.!?]+["”’]?|$))/g
+  const out = (text ?? '').replace(re, (_m, brk: string, verb: string, rest: string) => (figureOnScreen ? `${brk}The picture${verb}${rest}` : brk))
+  return out === text || out.trim().length < 40 ? { text, changed: false } : { text: out, changed: true }
+}

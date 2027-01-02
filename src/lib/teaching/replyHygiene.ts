@@ -355,5 +355,39 @@ export function restoreTitleWords(text: string, title: string | null | undefined
     if (!re.test(out)) continue
     out = out.replace(re, (m) => { repaired = true; return m.replace(/\s+/, ` ${b} `) })
   }
+  const near = restoreMisreadTitleWord(out, tw)
+  return { text: near.text, repaired: repaired || near.repaired }
+}
+
+/** Letters to add, drop or change to turn a into b. */
+function editDistance(a: string, b: string): number {
+  let row = Array.from({ length: b.length + 1 }, (_, j) => j)
+  for (let i = 1; i <= a.length; i++) {
+    const next = [i]
+    for (let j = 1; j <= b.length; j++) next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1))
+    row = next
+  }
+  return row[b.length]
+}
+
+/**
+ * "Reproductive Health and Contraction" for "Reproductive Health and Contraception" (2027-01-02, the lesson's own heading): a long
+ * title word swapped for a look-alike. Put back only inside the title itself: the two title words before it stand right there, the
+ * wrong word is capitalised like a title word, starts with the same four letters, is at most two letters off and is not just a
+ * plural or singular of the right one.
+ */
+function restoreMisreadTitleWord(text: string, tw: string[]): { text: string; repaired: boolean } {
+  let out = text
+  let repaired = false
+  const esc = (w: string): string => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  for (let i = 2; i < tw.length; i++) {
+    const right = tw[i].replace(/[^A-Za-z]+$/, '')
+    if (!/^[A-Z][a-z]{6,}$/.test(right)) continue
+    out = out.replace(new RegExp(`(\\b${esc(tw[i - 2])}\\s+${esc(tw[i - 1])}\\s+)([A-Z][a-z]{5,})\\b`, 'g'), (m, lead: string, w: string) => {
+      if (w === right || w.slice(0, 4) !== right.slice(0, 4) || w.replace(/s$/, '') === right.replace(/s$/, '') || editDistance(w, right) > 2) return m
+      repaired = true
+      return lead + right
+    })
+  }
   return { text: out, repaired }
 }

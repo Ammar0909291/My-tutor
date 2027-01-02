@@ -5231,7 +5231,10 @@ CRITICAL: The [ASSESSMENT_RESULT ...] tag appears ONCE, at the very end, never m
           // (closed-wants-practice). Reading the closing turn's attribution
           // here left "quiz me" with no quiz (2026-09-30 learner baseline, P4).
           // Lesson credit is unchanged: the probe is answered next turn.
-          notExcursion: !excursionActiveHoisted || excursionDecisionHoisted?.transition === 'closed-wants-practice',
+          // Any OTHER close counts too when the same message asks for a question: "ok lets go back. next question please" closes as
+          // 'closed-returned' and was told there was no practice question (2027-01-02, math.found.equivalence-relation).
+          notExcursion: !excursionActiveHoisted || excursionDecisionHoisted?.transition === 'closed-wants-practice'
+            || (turnIntent.wantsPractice && excursionDecisionHoisted?.state.active === false),
           // The session is ending: no question is attached, and no authored
           // probe is spent. See closingTurnWithholdsQuestion.
           arbitrationAllowsProbe: arbitrationRawAllowsProbe,
@@ -14050,6 +14053,11 @@ CRITICAL: The [ASSESSMENT_RESULT ...] tag appears ONCE, at the very end, never m
             const unearnedAgain = dropVerdictAgain(cleanText)
             if (unearnedAgain.dropped.length > 0) { cleanText = unearnedAgain.text; done.push('unearned-verdict') }
           }
+          if (mcqGradeHoisted === null && gradeForVerdict === null) {
+            const { dropStaleAnswerVerdict } = await import('@/lib/teaching/unearnedVerdict')
+            const stale = dropStaleAnswerVerdict(cleanText, learnerAuthoredMessage)
+            if (stale.dropped.length > 0) { cleanText = stale.text; done.push('stale-verdict') }
+          }
           // ── THE CHECK PASS (owner decision 2026-10-07; factCheckPass.ts) ──
           // A reply carrying numbers, equations or a worked example is
           // recomputed by a second call and replaced only by a corrected copy
@@ -14105,6 +14113,8 @@ CRITICAL: The [ASSESSMENT_RESULT ...] tag appears ONCE, at the very end, never m
               force: fc.needsReasoningCheck(parts.body, {
                 gradedTurn: gradeForVerdict !== null,
                 learnerChallenges: gradeForVerdict === null && isPushbackFc(learnerAuthoredMessage),
+                learnerAsked: gradeForVerdict === null && !turnIntent.wantsPractice && ((await import('@/lib/teaching/conversationState')).detectLearnerQuestion(learnerAuthoredMessage)
+                  || (await import('@/lib/teaching/mcq')).readsAsRequestToTutor(learnerAuthoredMessage)),
               }),
               context: async () => {
                 const card = gradeForVerdict !== null ? pendingMcqHoisted : null
@@ -14465,6 +14475,11 @@ CRITICAL: The [ASSESSMENT_RESULT ...] tag appears ONCE, at the very end, never m
         }
       }
 
+      try {
+        const orphan = (await import('@/lib/teaching/figureReference')).repairOrphanFigurePronoun(cleanText, visualFired)
+        if (orphan.changed) cleanText = orphan.text
+      } catch { /* keep the reply */ }
+
       // ── NO PICTURE, NO DESCRIPTION OF ONE (Issue A, 2026-10-10) ──────────
       // Production re-drive, 3 of 18 chemistry lessons: "i dont understand
       // this picture" with nothing in the learner's browser got an imagined
@@ -14822,10 +14837,13 @@ CRITICAL: The [ASSESSMENT_RESULT ...] tag appears ONCE, at the very end, never m
               ? (await import('@/lib/teaching/answerConfirmation')).confirmationPhrase(resolvedPriorConfirmations, message)
               : (await import('@/lib/teaching/wrongAnswerCorrection')).stateCorrectionForWrongAnswer({ text: '', correct: false, probe: probe as never }).text
             const { neutralLeadInFor } = await import('@/lib/teaching/gateAssessmentRenderer')
+            const { QUIZ_REASK_LEAD } = await import('@/lib/teaching/quizRequest')
+            // The rebuilt reply keeps the re-ask line: without it a question answered minutes ago came back as if new (2027-01-02, biology).
+            const reaskedCard = Boolean(mcqHoisted && reaskServedQuestionHoisted && mcqHoisted.question === reaskServedQuestionHoisted)
             const assembled = ta.assembleGradedTurn({
               verdictLine,
               slots: used.slots,
-              leadIn: mcqHoisted ? neutralLeadInFor(mcqHoisted.question) : null,
+              leadIn: reaskedCard ? QUIZ_REASK_LEAD : mcqHoisted ? neutralLeadInFor(mcqHoisted.question) : null,
               closeText: lessonCompletionHoisted ? (lessonCloseTextOnlyHoisted ?? cleanText) : null,
             })
             // Would the ASSEMBLED text close the concept exactly when the served
